@@ -96,7 +96,10 @@ impl Souls {
                 positivas
             }
         }
-        return (self.k as f64  / (clausulas as f64 + 1.0)) * ((positivas as f64 + 1.0) / (clausulas as f64 + 1.0));
+        println!("c: {}", clausulas );
+        println!("p: {}", positivas);
+        return (((self.k as f64) + 1.0)  / (clausulas as f64 + 1.0))   +  ((positivas as f64 + 1.0) / (clausulas as f64 + 1.0));
+
     }
 
     fn evaluar_variable(&self, i : usize) -> u32 {

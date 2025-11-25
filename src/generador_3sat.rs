@@ -15,21 +15,21 @@ pub fn generador_3sat( n_clausulas : usize, n_variables : usize, ruta: &str, sem
     let mut rng = StdRng::seed_from_u64(semilla);
     
     for i in 0..n_clausulas {
-        let x1 = rng.gen_range(0..n_variables);
-        let x2 = rng.gen_range(0..n_variables);
-        let x3 = rng.gen_range(0..n_variables);
+        let x1 = rng.gen_range(1..n_variables+1);
+        let x2 = rng.gen_range(1..n_variables+1);
+        let x3 = rng.gen_range(1..n_variables+1);
 
         let f1 = if rng.gen_range(0.0..1.0) < 0.5 {
             format!("{}",x1)
         } else {
             format!("-{}",x1)
         };
-        let f2 = if rng.gen_range(0.0..1.0) < 0.5 {
+        let f2 = if rng.gen_range(0.0..1.0) < 0.9 {
             format!("{}", x2)
         } else {
             format!("-{}", x2)
         };
-        let f3 = if rng.gen_range(0.0..1.0) < 0.5 {
+        let f3 = if rng.gen_range(0.0..1.0) < 0.7 {
             format!("{}", x3) 
         } else {
             format!("-{}", x3)
