@@ -1,0 +1,113 @@
+use rand::{Rng, SeedableRng};
+use rand::rngs::StdRng;
+
+#[derive(Clone, Debug)]
+pub struct Souls {
+    formula: Vec<i64>,
+    pub solucion: Vec<u32>,
+    pub karma: f64,
+    k : usize,
+    rng : StdRng,
+    n_var: usize,
+}
+
+impl PartialEq for Souls {
+    fn eq(&self, other: &Self) -> bool {
+        self.solucion == other.solucion && self.karma == other.karma
+    }
+}
+
+impl Souls {
+    pub fn new( n_var : usize, formula: Vec<i64>, rng : StdRng, k : usize) -> Self {
+
+        Souls {
+            formula,
+            solucion: vec![0; n_var],
+            karma: 0.0,
+            k,
+            rng,
+            n_var,
+        }
+    }
+
+    pub fn aleatorizar_solucion(&mut self) {
+        for i in 0..self.solucion.len() {
+            self.cambiar_valor_aleatorio(i);
+        }
+    }
+
+    pub fn influenciar(&mut self, guia: Souls) {
+        if guia.solucion == self.solucion {
+            return;
+        }
+        while true {
+            let i = self.rng.random_range(0..self.n_var) as usize;
+            if self.solucion[i] != guia.solucion[i] {
+                self.cambiar_valor(i);
+                return;
+            }
+        }
+    }
+
+    pub fn autodidacta(&mut self) {
+        let i = self.rng.random_range(0..self.n_var) as usize;
+        self.cambiar_valor(i);
+    }
+
+    pub fn cambiar_valor_aleatorio(&mut self, i : usize) {
+        self.solucion[i] = if self.rng.gen_range(0.0..1.0) < 0.5 {
+            0
+        } else {
+            1
+        };
+    }
+
+    pub fn cambiar_valor(&mut self, i : usize) {
+        self.solucion[i] = if self.solucion[i] == 0 {
+            1
+        } else {
+            0
+        };
+    }
+
+    
+
+    pub fn fitness(&self) -> f64 {
+        let mut i = 0;
+        let mut clausulas = 0;
+        while i < self.formula.len() {
+            let v1 = self.evaluar_variable(i);
+            let v2 = self.evaluar_variable(i+1);
+            let v3 = self.evaluar_variable(i+2);
+
+            clausulas = if (v1+v2+v3) > 0 {
+                clausulas + 1
+            } else {
+                clausulas
+            };
+            i = i + 3;
+        }
+
+        let mut positivas = 0;
+        for i in self.solucion.iter() {
+            positivas = if *i > 0 {
+                positivas + 1
+            } else {
+                positivas
+            }
+        }
+        return (self.k as f64  / (clausulas as f64 + 1.0)) * ((positivas as f64 + 1.0) / (clausulas as f64 + 1.0));
+    }
+
+    fn evaluar_variable(&self, i : usize) -> u32 {
+        if self.formula[i] > 0 {
+            return self.solucion[self.formula[i] as usize];
+        } else {
+            if self.solucion[self.formula[i].abs() as usize] == 0 {
+                return 1;
+            }else {
+                return 0;
+            }
+        }
+    }
+}
