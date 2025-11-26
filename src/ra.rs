@@ -23,6 +23,7 @@ pub struct Ra{
     formula: Vec<i64>,
     comunidad: Vec<Community>,
     rng: StdRng,
+    muertos: Vec<Souls>,
     pub best_guru : Option<Souls>,
     n_var: usize,
 }
@@ -39,6 +40,7 @@ impl Ra {
             k,
             rng,
             n_var,
+            muertos: Vec::new(),
         }
     }
 
@@ -57,13 +59,14 @@ impl Ra {
         }
     }
 
-    fn recolectar_almas(&self, poblacion: Humans) -> Vec<Souls> {
+    fn recolectar_almas(&mut self, poblacion: Humans) -> Vec<Souls> {
         let mut todas = Vec::new();
-        todas.extend(poblacion.gurus);
         todas.extend(poblacion.ateos);
         for comunidad in &self.comunidad {
             todas.extend(comunidad.communers.clone());
+            todas.push(comunidad.guru.clone());
         }
+        todas.append(&mut self.muertos);
         todas
     }
 
@@ -92,15 +95,16 @@ impl Ra {
 
     fn ejecutar_generacion(&mut self, poblacion: &mut Humans, max_life_time : usize) {
         for _ in 0..max_life_time {
-            self.perform_guru(&mut poblacion.gurus);
+            self.perform_guru();
             self.perform_atheist(&mut poblacion.ateos);
             self.perform_commoner();
             self.random_death(poblacion);
         }
     }
 
-    fn perform_guru(&mut self, gurus : &mut Vec<Souls>){
-        for guru in gurus.iter_mut() {
+    fn perform_guru(&mut self){
+        for c in self.comunidad.iter_mut() {
+            let guru = &mut c.guru;
             if let Some(bg) = &self.best_guru {
                 guru.influenciar(bg.clone());
             }
@@ -139,43 +143,33 @@ impl Ra {
     }
 
     fn random_death(&mut self, poblacion: &mut Humans) {
-        let p = self.rng.gen_range(0.0..1.0);
+        let p = self.rng.random_range(0.0..1.0);
         if p < 0.33 {
             if !poblacion.gurus.is_empty() {
-                let idx = self.rng.gen_range(0..poblacion.gurus.len());
-                let guru_muerto = poblacion.gurus.swap_remove(idx);
-                
-                for c in self.comunidad.iter_mut() {
-                    if guru_muerto == c.guru {
-                    if c.communers.is_empty() {
-                        break;
-                    }
-                        let ng_i = Self::get_guru_index(&c.communers);
-                        let ng = c.communers.swap_remove(ng_i);
-                        if let Some(idx_global) = poblacion.communers.iter().position(|x| *x == ng) {
-                            poblacion.communers.swap_remove(idx_global);
-                        }
-                        poblacion.gurus.push(ng.clone());
-                        c.guru = ng;
-                        break;
-                    }
+                let idx = self.rng.random_range(0..self.comunidad.len());
+                let comunidad = &mut self.comunidad[idx];
+
+                if !comunidad.communers.is_empty() {
+                    let ng_i = Self::get_guru_index(&comunidad.communers);
+                    let ng = comunidad.communers.swap_remove(ng_i);
+                    let viejo_guru = comunidad.guru.clone();
+                    comunidad.guru = ng;
+                    self.muertos.push(viejo_guru);
                 }
             }
         } else if p < 0.66 {
-            if !poblacion.communers.is_empty() {
-                let idx = self.rng.gen_range(0..poblacion.communers.len());
-                let communer = poblacion.communers.swap_remove(idx);
-                for c in self.comunidad.iter_mut() {
-                    if let Some(idx_local) = c.communers.iter().position(|x| *x == communer) {
-                        c.communers.swap_remove(idx_local);
-                        break;
-                    }
-                }
+            let id_c = self.rng.random_range(0..self.comunidad.len());
+            let comunidad = &mut self.comunidad[id_c];
+            if !comunidad.communers.is_empty() {
+                let id_communer = self.rng.random_range(0..comunidad.communers.len());
+                let muerto = comunidad.communers.swap_remove(id_communer);
+                self.muertos.push(muerto);
             }
         } else {
             if !poblacion.ateos.is_empty() {
-                let idx = self.rng.gen_range(0..poblacion.ateos.len());
-                let _ = poblacion.ateos.swap_remove(idx);
+                let idx = self.rng.random_range(0..poblacion.ateos.len());
+                let at = poblacion.ateos.swap_remove(idx);
+                self.muertos.push(at);
             }
         }
     }
@@ -207,7 +201,9 @@ impl Ra {
     
     fn generar_poblacion(&mut self, communities_size: usize, mut souls: Vec<Souls>) -> Humans {
         self.comunidad.clear();
-        let at_size = self.rng.gen_range(10..50); 
+        let at_size = self.rng.gen_range(souls.len()/5..souls.len()/3);
+        println!("at: {}", at_size);
+        //let at_size = self.rng.gen_range(10..50); 
         let mut ateos = Vec::with_capacity(at_size);
         for _ in 0..at_size {
             if !souls.is_empty() {

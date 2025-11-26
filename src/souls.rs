@@ -37,10 +37,7 @@ impl Souls {
     }
 
     pub fn influenciar(&mut self, guia: Souls) {
-        if guia.solucion == self.solucion {
-            return;
-        }
-        while true {
+        while guia.solucion != self.solucion {
             let i = self.rng.random_range(0..self.n_var) as usize;
             if self.solucion[i] != guia.solucion[i] {
                 self.cambiar_valor(i);
@@ -96,10 +93,13 @@ impl Souls {
                 positivas
             }
         }
-        println!("c: {}", clausulas );
-        println!("p: {}", positivas);
-        return (((self.k as f64) + 1.0)  / (clausulas as f64 + 1.0))   +  ((positivas as f64 + 1.0) / (clausulas as f64 + 1.0));
-
+//        println!("c: {}", clausulas );
+//        println!("p: {}", positivas);
+//        let k2 = self.k * self.k;
+        //        return ((((k2 as f64) + 1.0)  / (clausulas as f64 + 1.0)) * self.n_var as f64   +  ((positivas as f64 + 1.0) / (clausulas as f64 + 1.0)))/ (k2 as f64);
+        let f = (((self.k - clausulas) as f64 ) * (self.n_var as f64).powi(2) + (positivas as f64 )) / (self.n_var) as f64;
+        println!("f: {}", f);
+        return f; 
     }
 
     fn evaluar_variable(&self, i : usize) -> u32 {

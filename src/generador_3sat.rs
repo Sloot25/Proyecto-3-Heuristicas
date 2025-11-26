@@ -24,12 +24,12 @@ pub fn generador_3sat( n_clausulas : usize, n_variables : usize, ruta: &str, sem
         } else {
             format!("-{}",x1)
         };
-        let f2 = if rng.gen_range(0.0..1.0) < 0.9 {
+        let f2 = if rng.gen_range(0.0..1.0) < 0.3 {
             format!("{}", x2)
         } else {
             format!("-{}", x2)
         };
-        let f3 = if rng.gen_range(0.0..1.0) < 0.7 {
+        let f3 = if rng.gen_range(0.0..1.0) < 0.3 {
             format!("{}", x3) 
         } else {
             format!("-{}", x3)
