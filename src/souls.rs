@@ -9,6 +9,8 @@ pub struct Souls {
     k : usize,
     rng : StdRng,
     n_var: usize,
+    pub karma_anterior : f64,
+    pub mismo_karma: u64,
 }
 
 impl PartialEq for Souls {
@@ -27,28 +29,37 @@ impl Souls {
             k,
             rng,
             n_var,
+            karma_anterior: 0.0,
+            mismo_karma: 0,
         }
     }
 
     pub fn aleatorizar_solucion(&mut self) {
-        for i in 0..self.solucion.len() {
+        for i in 1..self.solucion.len() {
             self.cambiar_valor_aleatorio(i);
         }
     }
 
     pub fn influenciar(&mut self, guia: Souls) {
         while guia.solucion != self.solucion {
-            let i = self.rng.random_range(0..self.n_var) as usize;
+            let i = self.rng.random_range(1..self.n_var) as usize;
             if self.solucion[i] != guia.solucion[i] {
                 self.cambiar_valor(i);
+                if self.fitness() > self.karma {
+                    self.cambiar_valor(i);
+                    return;
+                }
                 return;
             }
         }
     }
 
     pub fn autodidacta(&mut self) {
-        let i = self.rng.random_range(0..self.n_var) as usize;
+        let i = self.rng.random_range(1..self.n_var) as usize;
         self.cambiar_valor(i);
+        if self.fitness() > self.karma {
+            self.cambiar_valor(i);
+        }
     }
 
     pub fn cambiar_valor_aleatorio(&mut self, i : usize) {
@@ -93,12 +104,12 @@ impl Souls {
                 positivas
             }
         }
-//        println!("c: {}", clausulas );
-//        println!("p: {}", positivas);
+        //println!("c: {}", clausulas );
+        //println!("p: {}", positivas);
 //        let k2 = self.k * self.k;
         //        return ((((k2 as f64) + 1.0)  / (clausulas as f64 + 1.0)) * self.n_var as f64   +  ((positivas as f64 + 1.0) / (clausulas as f64 + 1.0)))/ (k2 as f64);
         let f = (((self.k - clausulas) as f64 ) * (self.n_var as f64).powi(2) + (positivas as f64 )) / (self.n_var) as f64;
-        println!("f: {}", f);
+        //println!("f: {}", f);
         return f; 
     }
 

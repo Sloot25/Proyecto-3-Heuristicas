@@ -13,13 +13,24 @@ fn main() {
     let formula = constructor.cargar_datos();
     let mut algoritmo = Ra::new(constructor.k, formula, semilla, constructor.n_var);
     // n_generaciones, max_lifetime, num_almas, num_comunidades
-    algoritmo.iniciar(100, 40, 200, 20);
+    algoritmo.iniciar(100, 40, 500, 20);
 
     if let Some(bs) = &algoritmo.best_guru {
         let mut a = algoritmo.best_guru.clone().unwrap().solucion;
-        a.remove(0);
         println!("Sol: {:?}", a);
         println!("{}", bs.fitness());
-}
+        let mut r : u64 = 0;
+        for i in 1..a.len() {
+            if a[i] == 1 {
+                r = (r | (1 << i));
+            }
+        }
+        println!("num: {:x}", r);
+        
+    }
+
+//    for n in algoritmo.nirvana {
+//        println!("nir: {}", n.fitness());
+//    }
 
 }

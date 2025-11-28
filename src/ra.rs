@@ -17,7 +17,7 @@ pub struct Community {
 }
 
 pub struct Ra{
-    nirvana: Vec<Souls>,
+    pub nirvana: Vec<Souls>,
     k : usize,
     semilla : u64,
     formula: Vec<i64>,
@@ -52,6 +52,7 @@ impl Ra {
             let mut poblacion: Humans = self.generar_poblacion(communities_size, souls);
             self.ejecutar_generacion(&mut poblacion, max_life_time);
             souls = self.recolectar_almas(poblacion);
+//            self.evaluar_nirvana(&mut souls);
             self.actualizar_best_guru(&souls);
             if let Some(bg) = &self.best_guru {
                 println!("Mejor Fitness Global: {}", bg.karma);
@@ -59,28 +60,47 @@ impl Ra {
         }
     }
 
+    fn evaluar_nirvana(&mut self, souls: &mut Vec<Souls>) {
+        for i in (0..souls.len()).rev() {
+            let s = &mut souls[i];
+            if s.karma_anterior == s.karma {
+                s.mismo_karma = s.mismo_karma + 1;
+                if s.mismo_karma > 8 {
+                    let removida = souls.swap_remove(i);
+                    self.nirvana.push(removida);
+                }
+            } else {
+                s.karma_anterior = s.karma;
+                s.mismo_karma = 0;
+            }
+        }
+    }
+    
     fn recolectar_almas(&mut self, poblacion: Humans) -> Vec<Souls> {
         let mut todas = Vec::new();
         todas.extend(poblacion.ateos);
-        for comunidad in &self.comunidad {
+        for comunidad in &mut self.comunidad {
             todas.extend(comunidad.communers.clone());
-            todas.push(comunidad.guru.clone());
+            if comunidad.guru.karma == comunidad.guru.karma_anterior {
+                comunidad.guru.mismo_karma += 1;
+                if comunidad.guru.mismo_karma > 10 {
+                    self.nirvana.push(comunidad.guru.clone());
+                }else {
+                    todas.push(comunidad.guru.clone());
+                }
+                
+            } else {
+                comunidad.guru.karma_anterior = comunidad.guru.karma;
+                comunidad.guru.mismo_karma = 0;
+                todas.push(comunidad.guru.clone());
+            }
+
         }
         todas.append(&mut self.muertos);
         todas
     }
 
     fn actualizar_best_guru(&mut self, poblacion: &Vec<Souls>) {
-/*        for g in &poblacion.gurus {
-            match &self.best_guru {
-                None => self.best_guru = Some(g.clone()),
-                Some(actual) => {
-                    if g.karma < actual.karma {
-                        self.best_guru = Some(g.clone());
-                    }
-                }
-            }
-    }*/
         for s in poblacion {
             match &self.best_guru {
                 None => self.best_guru = Some(s.clone()),
@@ -158,12 +178,14 @@ impl Ra {
                 }
             }
         } else if p < 0.66 {
-            let id_c = self.rng.random_range(0..self.comunidad.len());
-            let comunidad = &mut self.comunidad[id_c];
-            if !comunidad.communers.is_empty() {
-                let id_communer = self.rng.random_range(0..comunidad.communers.len());
-                let muerto = comunidad.communers.swap_remove(id_communer);
-                self.muertos.push(muerto);
+            if self.comunidad.len() > 0 {
+                let id_c = self.rng.random_range(0..self.comunidad.len());
+                let comunidad = &mut self.comunidad[id_c];
+                if !comunidad.communers.is_empty() {
+                    let id_communer = self.rng.random_range(0..comunidad.communers.len());
+                    let muerto = comunidad.communers.swap_remove(id_communer);
+                    self.muertos.push(muerto);
+                }
             }
         } else {
             if !poblacion.ateos.is_empty() {
@@ -201,8 +223,15 @@ impl Ra {
     
     fn generar_poblacion(&mut self, communities_size: usize, mut souls: Vec<Souls>) -> Humans {
         self.comunidad.clear();
-        let at_size = self.rng.gen_range(souls.len()/5..souls.len()/3);
-        println!("at: {}", at_size);
+        let min_ateos = souls.len()/5;
+        let max_ateos = souls.len()/3;
+        
+        let at_size = if min_ateos < max_ateos {
+            self.rng.gen_range(souls.len()/5..souls.len()/3)
+        } else {
+            min_ateos
+        };
+        //println!("at: {}", at_size);
         //let at_size = self.rng.gen_range(10..50); 
         let mut ateos = Vec::with_capacity(at_size);
         for _ in 0..at_size {
