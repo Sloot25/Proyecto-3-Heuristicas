@@ -87,7 +87,7 @@ impl Ra {
         todas.extend(poblacion.ateos);
         for comunidad in &mut self.comunidad {
             todas.extend(comunidad.communers.clone());
-            if comunidad.guru.karma == comunidad.guru.karma_anterior {
+ /*           if comunidad.guru.karma == comunidad.guru.karma_anterior {
                 comunidad.guru.mismo_karma += 1;
                 if comunidad.guru.mismo_karma > 10 {
                     self.nirvana.push(comunidad.guru.clone());
@@ -95,11 +95,11 @@ impl Ra {
                     todas.push(comunidad.guru.clone());
                 }
                 
-            } else {
+            } else {*/
                 comunidad.guru.karma_anterior = comunidad.guru.karma;
                 comunidad.guru.mismo_karma = 0;
                 todas.push(comunidad.guru.clone());
-            }
+            //}
 
         }
         todas.append(&mut self.muertos);

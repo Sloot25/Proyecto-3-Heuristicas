@@ -41,7 +41,7 @@ impl Constructor_3sat {
         }
 
         self.n_var = variable_counter + 1;
-      
+        println!("k: {}", self.k);
         return formula;
     }
 }

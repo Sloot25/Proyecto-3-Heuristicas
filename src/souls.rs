@@ -76,8 +76,8 @@ impl Souls {
     pub fn autodidacta(&mut self, anio: f64) {
         let i = self.rng.random_range(1..self.n_var) as usize;
         self.cambiar_valor(i);
-        let mut valor : f64 = self.rng.random_range(0.0..1.0) ;
-        if valor < (anio / self.edad_maximo) && self.fitness() > self.karma {
+        let valor : f64 = self.rng.random_range(0.0..1.0) ;
+        if valor < ((anio * 2.0) / self.edad_maximo) && self.fitness() > self.karma {
             self.cambiar_valor(i);
         }
     }
