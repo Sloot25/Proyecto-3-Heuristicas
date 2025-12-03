@@ -26,10 +26,11 @@ pub struct Ra{
     muertos: Vec<Souls>,
     pub best_guru : Option<Souls>,
     n_var: usize,
+    nombre_archivo: String,
 }
 
 impl Ra {
-    pub fn new(k : usize, formula: Vec<i64>, semilla: u64, n_var : usize) -> Self {
+    pub fn new(k : usize, formula: Vec<i64>, semilla: u64, n_var : usize, nombre_archivo: String) -> Self {
         let mut rng = StdRng::seed_from_u64(semilla); 
         Ra {
             best_guru: None,
@@ -41,11 +42,12 @@ impl Ra {
             rng,
             n_var,
             muertos: Vec::new(),
+            nombre_archivo,
         }
     }
 
     pub fn iniciar(&mut self, n: usize, max_life_time: usize, souls_size: usize, communities_size: usize) {
-        let mut souls: Vec<Souls> = self.generar_souls(souls_size);
+        let mut souls: Vec<Souls> = self.generar_souls(souls_size, max_life_time as f64);
         self.actualizar_best_guru(&souls);
         for g in 0..n {
             println!("--- Generación {} ---", g);
@@ -58,6 +60,10 @@ impl Ra {
                 println!("Mejor Fitness Global: {}", bg.karma);
             }
         }
+
+        let mut g_new = self.best_guru.clone().unwrap();
+        g_new.barrido();
+        self.best_guru = Some(g_new);
     }
 
     fn evaluar_nirvana(&mut self, souls: &mut Vec<Souls>) {
@@ -114,33 +120,45 @@ impl Ra {
     }
 
     fn ejecutar_generacion(&mut self, poblacion: &mut Humans, max_life_time : usize) {
-        for _ in 0..max_life_time {
-            self.perform_guru();
-            self.perform_atheist(&mut poblacion.ateos);
-            self.perform_commoner();
+        for i in 0..max_life_time {
+            self.perform_guru(i as f64);
+            self.perform_atheist(&mut poblacion.ateos, i as f64);
+            self.perform_commoner(i as f64);
             self.random_death(poblacion);
+            for grupo in self.comunidad.iter_mut() {
+                match &self.best_guru {
+                    None => self.best_guru = Some(grupo.guru.clone()),
+                    Some(actual) => {
+                        if grupo.guru.karma < actual.karma {
+                            self.best_guru = Some(grupo.guru.clone());
+                        }
+                    }
+                }
+            }
         }
     }
 
-    fn perform_guru(&mut self){
+    fn perform_guru(&mut self, anio: f64){
         for c in self.comunidad.iter_mut() {
             let guru = &mut c.guru;
             if let Some(bg) = &self.best_guru {
-                guru.influenciar(bg.clone());
+                guru.influenciar(bg.clone(), anio);
             }
-            guru.autodidacta();
+            guru.autodidacta(anio);
             guru.karma = guru.fitness();
         }
     }
 
-    fn perform_commoner(&mut self) {
+    fn perform_commoner(&mut self, anio: f64) {
         for grupo in self.comunidad.iter_mut() {
+            let mut nuevo_guru_indice : i64 = -1;
+            let mut nuevo_guru_karma : f64 = grupo.guru.karma;
             for i in 0..grupo.communers.len() {
                 // Influencia por el guru del grupo
-                grupo.communers[i].influenciar(grupo.guru.clone());
+                grupo.communers[i].influenciar(grupo.guru.clone(), anio);
                 // Influencia por el mejor guru
                 if let Some(bg) = &self.best_guru {
-                    grupo.communers[i].influenciar(bg.clone());
+                    grupo.communers[i].influenciar(bg.clone(), anio);
                 }
                 // Influencia del vecino
                 let vecino = if i == 0 {
@@ -148,17 +166,27 @@ impl Ra {
                 } else {
                     grupo.communers[i-1].clone()
                 };
-                grupo.communers[i].influenciar(vecino);
+                grupo.communers[i].influenciar(vecino, anio);
 
                 grupo.communers[i].karma = grupo.communers[i].fitness();
+                if grupo.communers[i].karma < nuevo_guru_karma {
+                    nuevo_guru_karma = grupo.communers[i].karma;
+                    nuevo_guru_indice = i as i64;
+                }
+            }
+
+            if nuevo_guru_indice != -1 {
+                let aux = grupo.guru.clone();
+                grupo.guru =  grupo.communers[nuevo_guru_indice as usize].clone();
+                grupo.communers[nuevo_guru_indice as usize] = aux;
             }
         }
     }
 
-    fn perform_atheist(&mut self, atheist:&mut Vec<Souls>) {
-        for a in atheist.iter_mut() {
-            a.autodidacta();
-            a.karma = a.fitness();
+    fn perform_atheist(&mut self, atheist:&mut Vec<Souls>, anio: f64) {
+        for i in 0..atheist.len()  {
+            atheist[i].autodidacta(anio);
+            atheist[i].karma = atheist[i].fitness();
         }
     }
 
@@ -206,13 +234,13 @@ impl Ra {
         return best_index;
     }
     
-    fn generar_souls(&mut self, souls_size : usize) -> Vec<Souls>{
+    fn generar_souls(&mut self, souls_size : usize, max_life_time: f64) -> Vec<Souls>{
         let mut almas : Vec<Souls> = Vec::new();
         for _ in 0..souls_size {
             let nueva_semilla : u64 = self.rng.random();
             let nuevo_rgn = StdRng::seed_from_u64(nueva_semilla);
             
-            let mut alma = Souls::new(self.n_var, self.formula.clone(), nuevo_rgn, self.k);
+            let mut alma = Souls::new(self.n_var, self.formula.clone(), nuevo_rgn, self.k, max_life_time);
             alma.aleatorizar_solucion();
             alma.karma = alma.fitness();
             almas.push(alma);

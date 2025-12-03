@@ -22,6 +22,7 @@ fn main() {
         let cola_2 = Arc::clone(&cola);
         let formula_aux = formula.clone();
         let n_var = constructor.n_var.clone();
+        let nombre_archivo = args[1].to_string();
         let handle = thread::spawn(move || {
             loop {
                 let semilla_opt;
@@ -31,13 +32,15 @@ fn main() {
                     
                 }
                 if let Some(semilla) = semilla_opt {
-                    let mut algoritmo = Ra::new(constructor.k, formula_aux.clone(), semilla, n_var.clone());
-                    algoritmo.iniciar(100,40,200,20);
+                    let mut algoritmo = Ra::new(constructor.k, formula_aux.clone(), semilla, n_var.clone(), nombre_archivo.clone());
+                    
+                    algoritmo.iniciar(200,50,400,25);
                     if let Some(bs) = &algoritmo.best_guru {
                         let mut a = algoritmo.best_guru.clone().unwrap().solucion;
                         a.remove(0);
                         println!("Sol: {:?}", a);
-                        println!("Fit Sol: {}", bs.fitness());
+                        println!("Fit Sol: {} semilla: {}", bs.fitness(), semilla);
+                        
                     }
                 } else {
                     break;

@@ -11,6 +11,7 @@ pub struct Souls {
     n_var: usize,
     pub karma_anterior : f64,
     pub mismo_karma: u64,
+    pub edad_maximo: f64,
 }
 
 impl PartialEq for Souls {
@@ -20,7 +21,7 @@ impl PartialEq for Souls {
 }
 
 impl Souls {
-    pub fn new( n_var : usize, formula: Vec<i64>, rng : StdRng, k : usize) -> Self {
+    pub fn new( n_var : usize, formula: Vec<i64>, rng : StdRng, k : usize, edad_maximo: f64) -> Self {
 
         Souls {
             formula,
@@ -31,6 +32,7 @@ impl Souls {
             n_var,
             karma_anterior: 0.0,
             mismo_karma: 0,
+            edad_maximo,
         }
     }
 
@@ -40,12 +42,13 @@ impl Souls {
         }
     }
 
-    pub fn influenciar(&mut self, guia: Souls) {
+    pub fn influenciar(&mut self, guia: Souls, anio: f64) {
         while guia.solucion != self.solucion {
             let i = self.rng.random_range(1..self.n_var) as usize;
             if self.solucion[i] != guia.solucion[i] {
                 self.cambiar_valor(i);
-                if self.fitness() > self.karma {
+                let mut valor = self.rng.random_range(0.0..1.0);
+                if valor < (anio / self.edad_maximo) && self.fitness() > self.karma {
                     self.cambiar_valor(i);
                     return;
                 }
@@ -54,10 +57,27 @@ impl Souls {
         }
     }
 
-    pub fn autodidacta(&mut self) {
+    pub fn barrido(&mut self) {
+        for i in 0..self.solucion.len(){
+            if self.solucion[i] == 1 {
+                self.cambiar_valor(i);
+                let fit = self.fitness();
+                if fit < self.karma {
+                    self.karma = fit;
+                } else {
+                    self.cambiar_valor(i);
+                } 
+            }
+        }
+
+        println!("Barrido: {}", self.karma);
+    }
+
+    pub fn autodidacta(&mut self, anio: f64) {
         let i = self.rng.random_range(1..self.n_var) as usize;
         self.cambiar_valor(i);
-        if self.fitness() > self.karma {
+        let mut valor : f64 = self.rng.random_range(0.0..1.0) ;
+        if valor < (anio / self.edad_maximo) && self.fitness() > self.karma {
             self.cambiar_valor(i);
         }
     }
