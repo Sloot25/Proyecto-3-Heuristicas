@@ -12,6 +12,7 @@ pub struct Souls {
     pub karma_anterior : f64,
     pub mismo_karma: u64,
     pub edad_maximo: f64,
+    pub id: usize,
 }
 
 impl PartialEq for Souls {
@@ -21,7 +22,7 @@ impl PartialEq for Souls {
 }
 
 impl Souls {
-    pub fn new( n_var : usize, formula: Vec<i64>, rng : StdRng, k : usize, edad_maximo: f64) -> Self {
+    pub fn new( n_var : usize, formula: Vec<i64>, rng : StdRng, k : usize, edad_maximo: f64, id: usize) -> Self {
 
         Souls {
             formula,
@@ -33,6 +34,7 @@ impl Souls {
             karma_anterior: 0.0,
             mismo_karma: 0,
             edad_maximo,
+            id,
         }
     }
 

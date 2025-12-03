@@ -1,3 +1,6 @@
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::io;
 use rand::{Rng, SeedableRng};
 use rand::rngs::StdRng;
 
@@ -10,7 +13,6 @@ pub struct Humans {
     ateos: Vec<Souls>,
     animals: Vec<Souls>,
 }
-
 pub struct Community {
     guru: Souls,
     communers: Vec<Souls>,
@@ -26,11 +28,10 @@ pub struct Ra{
     muertos: Vec<Souls>,
     pub best_guru : Option<Souls>,
     n_var: usize,
-    nombre_archivo: String,
 }
 
 impl Ra {
-    pub fn new(k : usize, formula: Vec<i64>, semilla: u64, n_var : usize, nombre_archivo: String) -> Self {
+    pub fn new(k : usize, formula: Vec<i64>, semilla: u64, n_var : usize) -> Self {
         let mut rng = StdRng::seed_from_u64(semilla); 
         Ra {
             best_guru: None,
@@ -42,13 +43,17 @@ impl Ra {
             rng,
             n_var,
             muertos: Vec::new(),
-            nombre_archivo,
         }
     }
 
-    pub fn iniciar(&mut self, n: usize, max_life_time: usize, souls_size: usize, communities_size: usize) {
+    pub fn iniciar(&mut self, n: usize, max_life_time: usize, souls_size: usize, communities_size: usize, nombre_archivo : String) {
         let mut souls: Vec<Souls> = self.generar_souls(souls_size, max_life_time as f64);
         self.actualizar_best_guru(&souls);
+        let mut file = OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(format!("Resultados/{}_s{}_n{}_max{}_ssize{}_csize{}.txt", nombre_archivo, self.semilla, n, max_life_time, souls_size, communities_size )).expect("Fallo al abrir archivo");
+        
         for g in 0..n {
             println!("--- Generación {} ---", g);
             let mut poblacion: Humans = self.generar_poblacion(communities_size, souls);
@@ -59,11 +64,25 @@ impl Ra {
             if let Some(bg) = &self.best_guru {
                 println!("Mejor Fitness Global: {}", bg.karma);
             }
-        }
 
+            for alma in souls.iter() {
+                let nombre = format!("A:{} G:{} fit:{}\n", alma.id, g, alma.karma);
+                file.write_all(nombre.as_bytes()).expect("Fallo al escribir");
+            }
+        }
+        
         let mut g_new = self.best_guru.clone().unwrap();
         g_new.barrido();
+        let mut r : u64 = 0;
+        for i in 1..g_new.solucion.len() {
+            if g_new.solucion[i] == 1 {
+                r = r | (1 << i);
+            }
+        }
+        let mejor = format!("MSol: {:?}\nMFit: {}\nnum: {:x}\n", g_new.solucion, g_new.karma, r);
+        file.write_all(mejor.as_bytes()).expect("Fallo archivo");
         self.best_guru = Some(g_new);
+        
     }
 
     fn evaluar_nirvana(&mut self, souls: &mut Vec<Souls>) {
@@ -236,11 +255,11 @@ impl Ra {
     
     fn generar_souls(&mut self, souls_size : usize, max_life_time: f64) -> Vec<Souls>{
         let mut almas : Vec<Souls> = Vec::new();
-        for _ in 0..souls_size {
+        for i in 0..souls_size {
             let nueva_semilla : u64 = self.rng.random();
             let nuevo_rgn = StdRng::seed_from_u64(nueva_semilla);
             
-            let mut alma = Souls::new(self.n_var, self.formula.clone(), nuevo_rgn, self.k, max_life_time);
+            let mut alma = Souls::new(self.n_var, self.formula.clone(), nuevo_rgn, self.k, max_life_time, i);
             alma.aleatorizar_solucion();
             alma.karma = alma.fitness();
             almas.push(alma);

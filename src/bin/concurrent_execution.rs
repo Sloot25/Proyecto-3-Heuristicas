@@ -13,7 +13,7 @@ fn main() {
     let semilla_inicial = args[2].parse::<u64>().expect("Error al parsear la semilla ");
     let semilla_final = args[3].parse::<u64>().expect("Error al parsear la semilla");
     let formula = constructor.cargar_datos();
-
+    
     let semillas_q : VecDeque<u64> = (semilla_inicial..semilla_final).collect();
     let cola = Arc::new(Mutex::new(semillas_q));
     let mut handles = Vec::new();
@@ -32,9 +32,9 @@ fn main() {
                     
                 }
                 if let Some(semilla) = semilla_opt {
-                    let mut algoritmo = Ra::new(constructor.k, formula_aux.clone(), semilla, n_var.clone(), nombre_archivo.clone());
+                    let mut algoritmo = Ra::new(constructor.k, formula_aux.clone(), semilla, n_var.clone());
                     
-                    algoritmo.iniciar(200,50,400,25);
+                    algoritmo.iniciar(300, 100,800,30, nombre_archivo.clone());
                     if let Some(bs) = &algoritmo.best_guru {
                         let mut a = algoritmo.best_guru.clone().unwrap().solucion;
                         a.remove(0);
