@@ -13,7 +13,7 @@ fn main() {
     let formula = constructor.cargar_datos();
     let mut algoritmo = Ra::new(constructor.k, formula, semilla, constructor.n_var);
     // n_generaciones, max_lifetime, num_almas, num_comunidades
-    algoritmo.iniciar(300, 100, 800, 30, args[1].to_string());
+    algoritmo.iniciar(10, 100, 800, 30, args[1].to_string());
 
     if let Some(bs) = &algoritmo.best_guru {
         let mut a = algoritmo.best_guru.clone().unwrap().solucion;
@@ -33,3 +33,7 @@ fn main() {
 //    }
 
 }
+
+
+
+
