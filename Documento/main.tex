@@ -2,13 +2,13 @@
 
 \author{Vidal Aguilar Diego Jesus}
 \title{Algoritmo de optimización usando el concepto de reencarnación para optimización de minimas variables positivas para formulas 3SAT}
-\email{vidalaguilardiego@cinecias.unam.mx}
+\email{vidalaguilardiego@ciencias.unam.mx}
 \universidad{Universidad Nacional Autonoma de México \\ Facultad de Ciencias}
 
 \begin{document}
 \titulo
 \resumen{
-  El presente trabajo es una implementación de busqueda local del algoritmo de optimización usando el concepto de reencarnación (RA)[1] para la minimización de las variables positivas en una formula 3SAT (Minimun Ones 3SAT). De esta manera realizando distintas pruebas de la implementación realizada en Rust verificando la eficacia de la heuristica para la optimización en diversos problemas.
+  El presente trabajo es una implementación de busqueda local del algoritmo de optimización usando el concepto de reencarnación (RA)\cite{Sharma2010Reincarnation} para la minimización de las variables positivas en una formula 3SAT (Minimun Ones 3SAT). De esta manera realizando distintas pruebas de la implementación realizada en Rust verificando la eficacia de la heuristica para la optimización en diversos problemas.
 }
 
 
@@ -18,12 +18,11 @@ El trabajo actual consiste en la implementación del algoritmo de optimización 
 
 A partir de este trabajo se modela el problema de minimizar las variables positivas de cualquier fórmula 3SAT proporcionada bajo la condición que la fórmula debe ser satisfacible para considerarse válida. Este modelo se realiza para buscar convertir este problema en uno que pueda ser manejado por RA. \\
 
-Al igual que se realiza la implementación respectiva del problema con algunos ejemplos tomados de la base de datos ([5])y el generador de problemas 3SAT propuesto, para posteriormente poder analizar los resultados obtenidos y realizar las modificaciones pertinentes para llegar a una conclusión sobre RA y el módelo dado.
+Al igual que se realiza la implementación respectiva del problema con algunos ejemplos tomados de la base de datos \cite{Hoos2000SATLIB}y el generador de problemas 3SAT propuesto, para posteriormente poder analizar los resultados obtenidos y realizar las modificaciones pertinentes para llegar a una conclusión sobre RA y el módelo dado.
 
 \section{Problema a Resolver}
 
-Como bien sabemos, el problema 3SAT es un caso especial del problema de satisfacibilidad % Fuente del prooblema de Satisfacibilidad
-donde todas las formulas se encuentran en una forma especial.\\
+Como bien sabemos, el problema 3SAT es un caso especial del problema de satisfacibilidad \cite{Sipser2013Introduction} donde todas las formulas se encuentran en una forma especial.\\
 
 Una literal es una variable booleana o una variable booleana negada, tal como lo son $x$ o $\neg x$. Una clausula son varias literales conectadas con $\lor s$, tal como lo es $(x_1 \lor \neg x_2 \lor \neg x_3 \lor x_4)$. Una formula booleana que se encuentra en forma normal conjuntiva es llamada $cnf-formula$ y está comprende varias clausulas conectadas con $\land s$ como en:
 
@@ -39,10 +38,9 @@ De esta manera una $3cnf-formula$ es aquella donde todas las clausulas tienen tr
 
 A partir de esto, es que definimos al problema $3SAT = \{ \langle \phi \rangle | \phi $ es una formula satisfacible $\}$. Si una asignación de las literales satisface una $cnf-formula$ cada clausula debería contener al menos una literal que evalue a 1. \\
 
-Como sabemos, el problema $3SAT$ es un problema $NP$ % Fuente del Sipser.
-es a partir de encontrar las asignaciones de satisfacibilidad que podemos plantear la pregunta: ¿Está es la única asignación que hace satisfacible la formula? ¿La asignación tiene el minimo número de variables positivas posibles?. \\
+Como sabemos, el problema $3SAT$ es un problema $NP$  \cite{Sipser2013Introduction}  es a partir de encontrar las asignaciones de satisfacibilidad que podemos plantear la pregunta: ¿Está es la única asignación que hace satisfacible la formula? ¿La asignación tiene el minimo número de variables positivas posibles?. \\
 
-Por lo que el problema a resolver de este trabajo consiste en buscar optimizar lo más posible las asignaciones satisfacibles de una formula en forma 3SAT, problema que conocemos como Minimun Ones 3SAT, que como sabemos son NP-Hard % Fuente del problema.
+Por lo que el problema a resolver de este trabajo consiste en buscar optimizar lo más posible las asignaciones satisfacibles de una formula en forma 3SAT, problema que conocemos como Minimun Ones 3SAT, que como sabemos son NP-Hard \cite{Yu2016SCS}
 
 \section{Desarrollo}
 
