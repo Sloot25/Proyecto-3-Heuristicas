@@ -34,7 +34,7 @@ fn main() {
                 if let Some(semilla) = semilla_opt {
                     let mut algoritmo = Ra::new(constructor.k, formula_aux.clone(), semilla, n_var.clone());
                     
-                    algoritmo.iniciar(300, 100,800,30, nombre_archivo.clone());
+                    algoritmo.iniciar(300, 150,500,25, nombre_archivo.clone());
                     if let Some(bs) = &algoritmo.best_guru {
                         let mut a = algoritmo.best_guru.clone().unwrap().solucion;
                         a.remove(0);

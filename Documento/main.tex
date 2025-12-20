@@ -125,22 +125,591 @@ Dado que esto nos genera valores muy altos y queremos remarcar el momento en el 
 
 \subsection{Implementación}
 
-La implementación del proyecto se realizo usando Rust como lenguaje de programación, para el cual lo primero de lo que nos encargamos fue de definir un formato para la lectura de las formulas 3SAT. Por ello el formato se basa en 
+La implementación del proyecto se realizo usando Rust como lenguaje de programación, para el cual lo primero de lo que nos encargamos fue de definir un formato para la lectura de las formulas 3SAT. Por ello el formato se basa en un archivo donde cada linea corresponda a una clausula, cada literal separada por comas, y cada literal se encuentra representada por un número, el cual si es numero negativo la literal es un negada, mientras que si se encuentra positva la literal se encuentra como tal. \\
+
+Mientras que por ello mismo la solución no cuenta con consideración del 0. Dando que los archivos respectivos a una fórmula sean de la forma:
+
+\begin{lstlisting}
+-41,-37,-28
+14,-7,-39
+27,49,-43
+49,-11,-3
+-50,-12,-20
+-11,-4,-26
+-40,44,-37
+-49,15,46
+-43,-31,-36
+-5,-41,-5
+-9,-5,-12
+49,-21,-14
+-5,-34,-32
+2,-46,-5
+-4,-10,-44
+.
+.
+.
+\end{lstlisting}
+
+Mientras que cada uno de estos archivos deben ser correctamente leídos para generar una fórmula 3SAT.
+
+Las formulas 3SAT serán implementadas como un Vector, en el cual cada posición corresponde a una variable dentro de la formula, es por ello que cada 3 posiciones consideramos una clausula, de esta forma leemos una formula 3 sat de la siguiente manera:
+
+\begin{lstlisting}
+  pub struct Constructor_3sat {
+    archivo : String,
+    pub k : usize,
+    pub n_var : usize,
+}
+
+impl Constructor_3sat {
+    pub fn new(archivo : String) -> Self {
+        Constructor_3sat {
+            archivo,
+            k : 0,
+            n_var : 0,
+        }
+    }
+
+    pub fn cargar_datos(&mut self) -> Vec<i64> {
+        let contenido: String = read_to_string(self.archivo.clone()).unwrap();
+        let lineas: Vec<&str> = contenido.lines().collect();
+        let mut formula: Vec<i64> = Vec::new();
+        self.k = lineas.len();
+
+        let mut variable_counter: usize =  0;
+        let mut variables : Vec<bool> = vec![false; self.k];
+        
+        for linea in lineas.iter(){
+            let datos: Vec<&str> = linea.split(",").collect();
+            for e in datos.iter() {
+                let numero = e.parse::<i64>().unwrap();
+                formula.push(numero);
+                let n1 = numero.abs();
+                variables[n1 as usize] = true;
+            }
+        }
+
+        for v in variables {
+            if v == true {
+                variable_counter += 1;
+            }
+        }
+
+        self.n_var = variable_counter + 1;
+        return formula;
+    }
+}
+
+\end{lstlisting}
+
+De esta manera es que una vez que conseguimos leer la formula, nos podemos enfocar en lo que corresponde a la heuristica.
+
+Para ello la heuristica fue modelada en distintas funciones a través de una estructura, para ello primero tomaremos en cuenta el comportamiento de las almas. Como sabemos cada alma está compuesta por una solución y un karma, por ello es que tendremos la siguiente estructura:
+
+\begin{lstlisting}
+  #[derive(Clone, Debug)]
+pub struct Souls {
+    formula: Vec<i64>,
+    pub solucion: Vec<u32>,
+    pub karma: f64,
+    k : usize,
+    rng : StdRng,
+    n_var: usize,
+    pub karma_anterior : f64,
+    pub mismo_karma: u64,
+    pub edad_maximo: f64,
+    pub id: usize,
+}
+\end{lstlisting}
+
+Donde ademas de estos datos, cada solucion está representada como un Vector que simboliza las variables y sus respectivas asignaciones de valor de verdad. así como la información del karma y la edad maxima del algoritmo.
+
+\begin{lstlisting}
+  pub fn aleatorizar_solucion(&mut self) {
+    for i in 1..self.solucion.len() {
+          self.cambiar_valor_aleatorio(i);
+    }
+  }
+\end{lstlisting}
+
+Las funciones de interes para nosotros se dividen en las siguientes, donde aleatorizar\_solucion nos permite generar soluciones nuevas de manera aleatoria para de esta manera generar un punto en el espacio de busqueda.
+
+Por otro lado, la influencia de un individuo la pensamos en primera instancia como dicta el articulo, buscando seguir a la otra soluciónm, simplemente intercambiando aquellos valores en los que difieran. El articulo menciona que para personas que se encuentren debajo del 75\% de la edad maxima entonces deben de ser seguir al guru sin dudarlo, mientras que entre mayor sea la persona, mayores serán sus dudas, verificando antes que el karma mejore.
+
+\begin{lstlisting}
+  
+    pub fn influenciar(&mut self, guia: Souls, anio: f64) {
+        let diferencias : Vec<usize> = (0..self.n_var).filter(|&i| self.solucion[i] != guia.solucion[i]).collect();
+        if diferencias.is_empty() {
+            return;
+        }
+
+        let i = diferencias[self.rng.random_range(0..diferencias.len())];
+
+        if anio < self.edad_maximo * 0.75 {
+            self.solucion[i] = guia.solucion[i];
+            self.karma = self.fitness();
+        } else {
+            let valor_original = self.solucion[i];
+            self.solucion[i] = guia.solucion[i];
+            let nuevo_fitness = self.fitness();
+            if nuevo_fitness < self.karma {
+                self.karma = nuevo_fitness;
+            } else {
+                self.solucion[i] = valor_original;
+            }
+        }
+    }
+
+\end{lstlisting}
+
+De esta forma, la siguiente función de interes que nos interesa que sea capaz de realizar un alma es pensar en ser autodidacta, para ello, una persona autodidacta aleatoriamente cambiara el valor de una de las literales de su solución, por ello seguiremos la misma idea que con las influencias, revisa si el karma mejora entonces dejamos el cambio, si el karma no mejora, pero estamos en una edad aceptable entonces seguimos conservando el cambio, en otro caso lo removemos.
+
+\begin{lstlisting}
+  pub fn autodidacta(&mut self, anio: f64) {
+        let i = self.rng.random_range(1..self.n_var) as usize;
+        self.cambiar_valor(i);
+        let nuevo_karma = self.fitness();
+        if nuevo_karma >= self.karma && anio < self.edad_maximo * 0.75 {
+            self.cambiar_valor(i);
+        } else {
+            self.karma = nuevo_karma;
+        }
+    }
+\end{lstlisting}
+
+La función de costo es una implementación del modelo propuesto anteriormente, buscamos calcular las clausulas que no sean positivas, para posteriormente calcular las variables positivas y regresar el modelo como el resultado del calculo del fitness.
+
+\begin{lstlisting}
+  pub fn fitness(&self) -> f64 {
+        let mut i = 0;
+        let mut clausulas = 0;
+        while i < self.formula.len() {
+            let v1 = self.evaluar_variable(i);
+            let v2 = self.evaluar_variable(i+1);
+            let v3 = self.evaluar_variable(i+2);
+
+            clausulas = if (v1+v2+v3) > 0 {
+                clausulas + 1
+            } else {
+                clausulas
+            };
+            i = i + 3;
+        }
+
+        let mut positivas = 0;
+        for i in self.solucion.iter() {
+            positivas = if *i > 0 {
+                positivas + 1
+            } else {
+                positivas
+            }
+        }
+
+        let castigo_clausula = (self.n_var as f64).powi(2);
+        let costo_variable = 1.0;
+        let clausulas_fallidas = (self.k - clausulas) as f64;
+        
+        let f = ((clausulas_fallidas * castigo_clausula) + (positivas as f64 * costo_variable)) / (self.n_var) as f64;
+        return f; 
+    }
+
+    fn evaluar_variable(&self, i : usize) -> u32 {
+        if self.formula[i] > 0 {
+            return self.solucion[self.formula[i] as usize];
+        } else {
+            if self.solucion[self.formula[i].abs() as usize] == 0 {
+                return 1;
+            }else {
+                return 0;
+            }
+        }
+    }
+\end{lstlisting}
+
+De esta manera completamos el desarrollo de el archivo \textit{souls} correspondiente al comportamiento que debe de tener un alma dentro de la implementación.
+
+A partir de esto es que desarrollamos el algoritmo como tal de RA, el cual inicialmente consiste de las siguientes estructuras, donde Humans corresponde a todos los humanos que se encuentran presentes en nuestro algoritmo, mientras que desarrollamos la estructura de comunidad, donde cada comunidad está desarrollada por un Guru y una población de personas comunes, los cuales serán el grupo de personas que se encargan de seguir al guru al mando.
+
+\begin{lstlisting}
+  pub struct Humans {
+    gurus: Vec<Souls>,
+    communers: Vec<Souls>,
+    ateos: Vec<Souls>,
+}
+
+pub struct Community {
+    guru: Souls,
+    communers: Vec<Souls>,
+}
+\end{lstlisting}
+
+Mientras que todo el algoritmo RA va a estar basaco en una estructura, que ademas de manejar los datos cruciales que se necesitan para funcionar, como lo son la semilla, el generador de numeros aleatorios, la mejor solución, el tamaño de la formula, tiene 3 valores asociados a la estructura que son de interes para nuestra realización del algoritmo, el primero de ellos es un Vector de almas que almacena a aquellas almas que han logrado acceder al nirvana, mientras que tambien guardamos un Vector que maneje una cola de animales, el vector que corresponde a una comunidad, y los muertos.
+
+\begin{lstlisting}
+  pub struct Ra {
+    pub nirvana: Vec<Souls>,
+    pub animals_queue: Vec<(Souls, usize)>, 
+    k: usize,
+    semilla: u64,
+    formula: Vec<i64>,
+    comunidad: Vec<Community>,
+    rng: StdRng,
+    muertos: Vec<Souls>,
+    pub best_guru: Option<Souls>,
+    n_var: usize,
+    fitness_historico: f64,
+    contador_estancamiento: usize,
+}
+\end{lstlisting}
+
+De esta manera es que RA será dividido en distintas funciones, primero tenemos el manejo del comportamiento de cada tipo de persona, ya que como sabemos cada persona realizará un comportamiento distinto de acuerdo a su situación, es que nos encontramos con las siguientes funciones:
+
+\begin{lstlisting}
+      fn perform_atheist(&mut self, atheist:&mut Vec<Souls>, anio: f64) {
+        for i in 0..atheist.len()  {
+            atheist[i].autodidacta(anio);
+            atheist[i].karma = atheist[i].fitness();
+        }
+    }
+\end{lstlisting}
+
+Donde podemos observar que cada ateo unicamente realiza una busqueda autodidacta y actualiza su karma de acuerdo a lo obtenido. Mientras que los gurus tienen el siguiente comportamiento:
+
+\begin{lstlisting}
+    fn perform_guru(&mut self, anio: f64){
+        for c in self.comunidad.iter_mut() {
+            let guru = &mut c.guru;
+            if let Some(bg) = &self.best_guru {
+                guru.influenciar(bg.clone(), anio);
+            }
+            guru.autodidacta(anio);
+            guru.karma = guru.fitness();
+        }
+    }
+\end{lstlisting}
+
+Donde observamos que cada guru se encarga de ser influenciado por el mejor guru entre nuestros gurus, así como de realizar una busqueda autodidacta para finalmente actualizar su karma. Finalmente el comportamiento de las personas comunes es el siguiente:
+
+\begin{lstlisting}
+      fn perform_commoner(&mut self, anio: f64) {
+        for grupo in self.comunidad.iter_mut() {
+            let mut nuevo_guru_indice : i64 = -1;
+            let mut nuevo_guru_karma : f64 = grupo.guru.karma;
+            
+            for i in 0..grupo.communers.len() {
+                grupo.communers[i].influenciar(grupo.guru.clone(), anio);
+                if let Some(bg) = &self.best_guru {
+                    grupo.communers[i].influenciar(bg.clone(), anio);
+                }
+                
+                let vecino = if i == 0 {
+                    grupo.communers[grupo.communers.len()-1].clone()
+                } else {
+                    grupo.communers[i-1].clone()
+                };
+                
+                grupo.communers[i].influenciar(vecino, anio);
+                grupo.communers[i].karma = grupo.communers[i].fitness();
+                if grupo.communers[i].karma < nuevo_guru_karma {
+                    nuevo_guru_karma = grupo.communers[i].karma;
+                    nuevo_guru_indice = i as i64;
+                }
+            }
+
+            if nuevo_guru_indice != -1 {
+                let aux = grupo.guru.clone();
+                grupo.guru = grupo.communers[nuevo_guru_indice as usize].clone();
+                grupo.communers[nuevo_guru_indice as usize] = aux;
+            }
+        }
+    }
+\end{lstlisting}
+
+Donde para cada mientro de la comunidad, primero la persona en cuestion se influencia del guru de su comunidad, para posteriormente verse influenciado del mejor guru, finalmente se influencia del vecino más cercano, dado la naturaleza de esta operación decidí realizar la influencia usando el alma que se encuentre a un lado en las posiciones dentro del vector. \\
+
+Siguiendo esto es que finalmente se actualiza el guru de la comunidad en caso de ser necesario, debido a que al no actualizarlo después de cada iteración podrías estar siguiendo a un guru que de hecho no es el mejor karma de la comunidad. \\
+
+Posteriormente es que hablamos sobre el concepto de muerte, por ello es que se ha realizado una posibilidad de muerte dentro de nuestro algoritmo, de tal manera que cada año se intente matar a alguno de los individuos de la población, con una mayor probabilidad en los gurus y en las personas comunes. Finalizando con una pequeña probabilidad para los ateos. \\ 
+
+\begin{lstlisting}
+    fn random_death(&mut self, poblacion: &mut Humans) {
+        let p = self.rng.random_range(0.0..1.0);
+        if p < 0.2 {
+            if !self.comunidad.is_empty() {
+                let idx = self.rng.random_range(0..self.comunidad.len());
+                let comunidad = &mut self.comunidad[idx];
+
+                if !comunidad.communers.is_empty() {
+                    let ng_i = Self::get_guru_index(&comunidad.communers);
+                    let ng = comunidad.communers.swap_remove(ng_i);
+                    let viejo_guru = comunidad.guru.clone();
+                    comunidad.guru = ng;
+                    self.muertos.push(viejo_guru);
+                }
+            }
+        } else if p < 0.4 { 
+            if self.comunidad.len() > 0 {
+                let id_c = self.rng.random_range(0..self.comunidad.len());
+                let comunidad = &mut self.comunidad[id_c];
+                if !comunidad.communers.is_empty() {
+                    let id_communer = self.rng.random_range(0..comunidad.communers.len());
+                    let muerto = comunidad.communers.swap_remove(id_communer);
+                    self.muertos.push(muerto);
+                }
+            }
+        } else if p < 0.5 { 
+            if !poblacion.ateos.is_empty() {
+                let idx = self.rng.random_range(0..poblacion.ateos.len());
+                let at = poblacion.ateos.swap_remove(idx);
+                self.muertos.push(at);
+            }
+        }
+    }
+
+\end{lstlisting}
+
+Siendo de esta manera que la probabilidad de muerte de una persona por año es del 50\%. De esta manera es que ocurre el comportamiento general de RA. por lo que ahora tendríamos que revisar como generar aquello con lo que se trabajará, por ello es que se creo la función generar\_souls, función la cual se encarga de generar un vector de souls donde sus soluciones sean aleatorias, generando distintos puntos en el espacio:
+
+\begin{lstlisting}
+    fn generar_souls(&mut self, souls_size : usize, max_life_time: f64) -> Vec<Souls>{
+        let mut almas : Vec<Souls> = Vec::new();
+        for i in 0..souls_size {
+            let nueva_semilla : u64 = self.rng.random();
+            let nuevo_rgn = StdRng::seed_from_u64(nueva_semilla);
+            
+            let mut alma = Souls::new(self.n_var, self.formula.clone(), nuevo_rgn, self.k, max_life_time, i);
+            alma.aleatorizar_solucion();
+            alma.karma = alma.fitness();
+            almas.push(alma);
+        }
+        return almas;
+    }
+\end{lstlisting}
+
+Igualmente debemos ser capaces de dividir estos valores dentro de la población, para asignar a cada alma su comportamiento está generación, de eso se encarga la función generar\_población, la cual realiza lo siguiente:
+
+\begin{lstlisting}
+      fn generar_poblacion(&mut self, communities_size: usize, mut souls: Vec<Souls>) -> Humans {
+
+        self.comunidad.clear();
+        let count_gurus = std::cmp::min(communities_size, souls.len());
+        let gurus: Vec<Souls> = souls.drain(0..count_gurus).collect();
+        souls.shuffle(&mut self.rng);
+        let min_ateos = std::cmp::max(1, souls.len() / 8);
+        let max_ateos = std::cmp::max(2, souls.len() / 4);
+        let at_size = self.rng.random_range(min_ateos..=max_ateos);
+        let mut ateos = Vec::new();
+
+        if !souls.is_empty() {
+            let take = std::cmp::min(at_size, souls.len());
+            ateos = souls.drain(0..take).collect();
+        }
+
+        let mut global_communers = Vec::new();
+        let total_restante = souls.len();
+
+        let base_count = if communities_size > 0 {
+            total_restante / communities_size
+        } else {
+            0
+        };
+        
+        let remainder = if communities_size > 0 {
+            total_restante % communities_size
+        } else {
+            0
+        };
+
+        for i in 0..communities_size {
+            let count = base_count + if i < remainder { 1 } else { 0 };
+            
+            let mut local_communers = Vec::new();
+            if count > 0 && !souls.is_empty() {
+                let take = std::cmp::min(count, souls.len());
+                local_communers = souls.drain(0..take).collect();
+            }
+
+            for c in local_communers.iter() {
+                global_communers.push(c.clone());
+            }
+
+            if i < gurus.len() {
+                let comunidad = Community {
+                    guru: gurus[i].clone(),
+                    communers: local_communers,
+                };
+                self.comunidad.push(comunidad);
+            }
+        }
+        
+        Humans {
+            gurus,
+            communers: global_communers,
+            ateos,
+        }
+    }
+\end{lstlisting}
+
+Donde notamos que la función se encarga de limpiar la comunidad, para despues realizar la asignación de cada uno de los gurus, dado que el vector ingresado se encuentra ordenado, se toman los primeros valores del vector para generar los gurus. Para posteriormente aleatorizar el vector y de esta manera generar las personas que serán ateas.
+
+Para generar las personas que serían ateas es necesario un valor que sea significativo de acuerdo al número de personas con las que cuente el algoritmo, debido a que si la población de ateos es muy pequeña no representan un impacto significativo entre la población es que se debe de elegir una población que sea un sector representativo de la población general.
+
+De la misma manera si se generan demasiados ateos, la población tiende a explotar demasiado de manera aleatoria. Por ello es que se decidió tomar un valor aleatorio entre un rango de $\frac{1}{8}$ y $\frac{1}{4}$ de la población total. Posteriormente las personas restantes son repartidas entre las comunidades como miembros de una comunidad.
+
+De esta manera es que se generar las poblaciones, las cuales una vez terminada cada iteración son recolectadas las almas a través de la siguiente función:
+
+\begin{lstlisting}
+      fn recolectar_almas(&mut self, mut poblacion: Humans) -> Vec<Souls> {
+        let mut todas = Vec::new();
+        todas.append(&mut poblacion.ateos);
+        
+        for comunidad in &mut self.comunidad {
+            todas.push(comunidad.guru.clone());
+            todas.append(&mut comunidad.communers);
+        }
+        
+        todas.append(&mut self.muertos);
+        todas
+    }
+\end{lstlisting}
+
+Esto nos deja con dos funcionalidades que hacen falta considerar, la primera de ellas son los animales, los cuales basta con recorrer cada uno de ellos para posteriormente buscando aquellos que ya se encuentren para liberar, si ya han cumplido la condena para volver a ser personas se vuelve a generar de manera aleatoria la solución esperando que mejore y se incorporan a la sociedad. En caso de que no hayan pasado las generaciones pertinentes se baja el tiempo y siguen.
+
+\begin{lstlisting}
+    fn liberar_animales(&mut self) -> Vec<Souls> {
+        let mut liberados = Vec::new();
+        let mut siguen_presos = Vec::new();
+        for (mut alma, tiempo) in self.animals_queue.drain(..) {
+            if tiempo <= 1 {
+                alma.aleatorizar_solucion();
+                alma.karma = alma.fitness();
+                liberados.push(alma);
+            } else {
+                siguen_presos.push((alma, tiempo - 1));
+            }
+        }
+        self.animals_queue = siguen_presos;
+        liberados
+    }
+\end{lstlisting}
+
+Finalmente el articulo menciona que una vez se hayan estancado los resultados debido a que nos encontramos en un minimo local, debemos sacudir el alma de las personas para que se dirigan al lado contrario del espacio de busqueda, por ello es que una vez que detectamos un estancamiento de 20 resultados similares, a la mitad de las almas se les modificará la solución provocando así que sea contraria a su solución original, esperando de esta manera generar nuevos resultados y sacudir el espacio de busqueda.
+
+\begin{lstlisting}
+    fn gestionar_estancamiento(&mut self, souls: &mut Vec<Souls>) {
+        let mejor_actual = self.best_guru.as_ref().map(|g| g.karma).unwrap_or(f64::MAX);
+        if mejor_actual < self.fitness_historico {
+            self.fitness_historico = mejor_actual;
+            self.contador_estancamiento = 0;
+        } else {
+            self.contador_estancamiento += 1;
+        }
+        if self.contador_estancamiento >= 20 {
+            if let Some(lider) = &self.best_guru {
+                let mitad = souls.len() / 2;
+                for i in mitad..souls.len() {
+                    for j in 1..souls[i].solucion.len() {
+                        souls[i].solucion[j] = 1 - lider.solucion[j];
+                    }
+                    souls[i].karma = souls[i].fitness();
+                }
+            }
+            self.contador_estancamiento = 0;
+        }
+    }
+\end{lstlisting}
+
+De esta manera nos quedamos con que para ejecutar RA basta con juntar todas estas funciones en un único componente que se encargue de generar las almas, actualizar al mejor guru e iterar por generaciones, donde cada generación se encargará de liberar los animales, ordenar por karma, generar las poblaciones, ejecutar las generaciones usando las funciones de performances definidas anteriormente, recolectar las almas para el vector de almas, actualizar el mejor guru a través de las nuevas almas. \\
+
+Posteriormente como nirvana serán tomados aquellos resultados que hayan llegado a satisfacibilidad en esa iteración, debido a que para llegar a ese momento a satisfacibilidad debieron ser capaces de minimizar lo más posible su función de costo. Si los mantenemos mucho tiempo en la población podrían sesgar los resultados haciendo que todos se dirigan a la misma solución, cosa que no buscamos. \\
+
+Por ello es que se opto por tomarlos una vez que seas satisfacibles, debido a que de esta manera podemos aplicar un barrido que busque disminuir las variables positivas esperando mejorar la función de costo. \\
+
+Una vez se toman las almas que llegan al nirvana, también se toman aquellas que tienen el peor karma, para con ello el 10\% de las almas sean castigadas convirtiendose en animales. Una vez realizado esto se procederá a gestionar si ha ocurrido un estancamiento y si no es así entonces se procede con la siguiente generación creando nuevas almas debido a los castigados. \\ 
+
+Una vez terminada la iteración por generación es que se hace barrido a aquellas almas que han alcanzado el nirvana y a se genera el formato de la mejor solución para escribir el archivo resultante. \\
+
+\begin{lstlisting}
+pub fn iniciar(&mut self, n: usize, max_life_time: usize, souls_size: usize, communities_size: usize, nombre_archivo: String) {
+        let mut souls: Vec<Souls> = self.generar_souls(souls_size, max_life_time as f64);
+        for s in &mut souls {
+            s.karma = s.fitness();
+        }
+        self.actualizar_best_guru(&souls);
+        let mut file = OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(format!("Resultados/{}_s{}_n{}_max{}_ssize{}_csize{}.txt", nombre_archivo, self.semilla, n, max_life_time, souls_size, communities_size ))
+            .expect("Fallo al abrir archivo");
+
+        for g in 0..n {
+            println!("--- Generacion {} ---", g);
+            let mut ex_animales = self.liberar_animales();
+            souls.append(&mut ex_animales);
+            self.ordenar_por_karma(&mut souls);
+            let mut poblacion: Humans = self.generar_poblacion(communities_size, souls);
+            self.ejecutar_generacion(&mut poblacion, max_life_time);
+            souls = self.recolectar_almas(poblacion);
+            self.ordenar_por_karma(&mut souls);
+            self.actualizar_best_guru(&souls);
+            if let Some(bg) = &self.best_guru {
+                println!("Mejor Fitness Global: {}", bg.karma);
+            }
+            for alma in souls.iter() {
+                let nombre = format!("A:{} G:{} fit:{}\n", alma.id, g, alma.karma);
+                file.write_all(nombre.as_bytes()).expect("Fallo al escribir");
+            }
+            let (almas_nirvana, resto): (Vec<Souls>, Vec<Souls>) = souls.into_iter()
+                .partition(|s| s.karma < 1.0); 
+            
+            self.nirvana.extend(almas_nirvana);
+            souls = resto;
+            if souls.len() > communities_size {
+                let num_castigados = (souls.len() / 10) as usize; 
+                if num_castigados > 0 {
+                    let nuevos_animales: Vec<Souls> = souls.split_off(souls.len() - num_castigados);
+                    for alma in nuevos_animales {
+                        self.animals_queue.push((alma, 3));
+                    }
+                }
+            }
+
+            self.gestionar_estancamiento(&mut souls);
+            if souls.len() < communities_size {
+                let nuevos = self.generar_souls(souls_size - souls.len(), max_life_time as f64);
+                souls.extend(nuevos);
+            }
+        }
+
+        for s in &mut self.nirvana {
+            s.barrido();
+            if let Some(bg) = &self.best_guru {
+                if bg.karma > s.karma {
+                    self.best_guru = Some(s.clone());
+                }
+            }
+        }
+        
+        if let Some(bg) = &self.best_guru {
+            let mut g_new = bg.clone();
+            g_new.barrido();
+            let mut r : u64 = 0;
+            for i in 1..std::cmp::min(g_new.solucion.len(), 64) {
+                if g_new.solucion[i] == 1 {
+                    r = r | (1 << i);
+                }
+            }
+            let mejor = format!("MSol: {:?}\nMFit: {}\nnum: {:x}\n", g_new.solucion, g_new.karma, r);
+            file.write_all(mejor.as_bytes()).expect("Fallo archivo");
+            self.best_guru = Some(g_new);
+        }
+    }
+\end{lstlisting}
 
 \section{Resultados}
 
-Para la heuristica se han realizado un par de pruebas que nos demuestran la eficacia de la misma, probando en primera instancia con 1000 pinguinos, 50 grupos, 50 niveles y 5 clavados, donde para la mejor solución obtenida usando estos valores para la $k$ de 40 corresponde a: $0.020172468118837713$ con la semilla 69.
-
-Posteriormente se ha intentado usando esta configuración para la configuración correspondiente a k igual a 150, donde le mejor resultado obtenido está dado por $0.15776678331840607$ para semilla 52. Lo cual después probando me di cuenta que esta solución no es la mejor alcanzable, si no que la heuristica no llega a profundizaar correctamente en los resultados debido a que los niveles son demasiado pequeños.
-
-Aumentar los niveles con la configuración actual no resultaba beneficioso debido a que los tiempos que toma dcon la configuración actual aumentar los niveles resulta perjudicial en los tiempos que toma a cada semilla ser procesada, este aumento de los niveles no fue una opción, por lo que se opto por bajan los pinguinos, aumentar los grupos para mayor exploración y subir el numero de niveles.
-
-De tal manera que tenemos 300 pinguinos, 100 grupos y 100 niveles, pero esta configuración tarda mucho todavia y los resultados no varian demasiado, es por ello que la configuración por la que finalmente se opto fue opor 120 pinguinos, con 20 grupos, 240 iteraciones y 5 clavados obtenemos el siguiente resultado $0.013484717846826592$.
-
-Finalmente es que al hacer el mismo testeo con 240 niveles nos entrega el siguiente resultado $0.05784226550559608$ este resultado es optimo, pero vemos que al momento de realizar el barrido, realizamos muchos cambios, es decir, estamos aun lejos del minimo local, por lo que para acercarlo lo que debo realizar es aumentar el tamaño de los niveles a 300 para acercar los resultados aún más al minimo local, dando que de esta manera quedamos de la siguiente manera: $0.05758093801084533$
-
-Finalmente con el barrido para k igual a 150 llegamos a $0.05718143633531069$.
-
+La heuristica fue probada para distintos casos de funcionamiento, el primero de ellos fue el archivo \textit{prueba.txt} presente en la implementación del programa, para realizar estas pruebas se siguió una configuración basada en lo siguiente:
 \section{Conclusión y Trabajos Futuros}
 
 Es de esta que podemos concluir que la mejor configuración actual está dada por 120 pinguinos, 20 grupos, 300 niveles, pero esta configuración todavia nos mantiene lejos del minimo local, por lo que se debe de encontrar una manera de acercar mas las soluciones al minimo local sin necesitar del barrido.

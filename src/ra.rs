@@ -87,7 +87,7 @@ impl Ra {
             self.nirvana.extend(almas_nirvana);
             souls = resto;
             if souls.len() > communities_size {
-                let num_castigados = (souls.len() as f64 * 0.1) as usize; 
+                let num_castigados = (souls.len() / 10) as usize; 
                 if num_castigados > 0 {
                     let nuevos_animales: Vec<Souls> = souls.split_off(souls.len() - num_castigados);
                     for alma in nuevos_animales {
