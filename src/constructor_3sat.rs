@@ -1,5 +1,9 @@
 use std::fs::read_to_string;
 
+/// Estructura correspondiente al constructor de una formula 3SAT
+///
+/// La estructura guarda el nombre del archivo a consultar, el numero de clausulas que tiene
+/// la formula y el numero de variables que tiene la formula. 
 pub struct Constructor_3sat {
     archivo : String,
     pub k : usize,
@@ -7,6 +11,11 @@ pub struct Constructor_3sat {
 }
 
 impl Constructor_3sat {
+    
+    /// Contructor de la estructura Constructor_3sat
+    ///
+    /// El contructor recibe como paramnetro el nombre del archivo a consultar y lo almnacena dentro de la estructura.
+    ///
     pub fn new(archivo : String) -> Self {
         Constructor_3sat {
             archivo,
@@ -15,6 +24,12 @@ impl Constructor_3sat {
         }
     }
 
+    /// Función encargada de cargar los datos del archivo para leer la formula 3SAT
+    ///
+    /// La función se encarga de leer linea por linea el archivo, separandolo por comas, generando
+    /// un vector en el cual se almacenerá cada variable, por lo que transforma el archivo proporcionado
+    /// en un vector que contiene la formula separada en variables.
+    ///
     pub fn cargar_datos(&mut self) -> Vec<i64> {
         let contenido: String = read_to_string(self.archivo.clone()).unwrap();
         let lineas: Vec<&str> = contenido.lines().collect();

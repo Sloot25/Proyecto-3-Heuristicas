@@ -6,18 +6,24 @@ use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 
 use crate::Souls;
-
+/// Estructura correspondiente a los componentes de una población
 pub struct Humans {
     gurus: Vec<Souls>,
     communers: Vec<Souls>,
     ateos: Vec<Souls>,
 }
-
+/// Estructura correspondiente a los componentes de una comunidad
 pub struct Community {
     guru: Souls,
     communers: Vec<Souls>,
 }
 
+/// Estructura correspondiente a RA
+///
+/// Se encarga de almacenar las comunidades, el nirvana, los animales y los muertos
+/// De la misma manera se encarga de almacenas al mejor guru, el fitness anterior y el
+/// contador de estancamiento. Finalmente almacena los valores que son de utilidad para los algoritmos.
+///
 pub struct Ra {
     pub nirvana: Vec<Souls>,
     pub animals_queue: Vec<(Souls, usize)>, 
@@ -34,6 +40,7 @@ pub struct Ra {
 }
 
 impl Ra {
+    /// Recibe el numero de clausulas, la formula, la semilla y el numero de variables 
     pub fn new(k: usize, formula: Vec<i64>, semilla: u64, n_var: usize) -> Self {
         let rng = StdRng::seed_from_u64(semilla); 
         Ra {
@@ -52,6 +59,24 @@ impl Ra {
         }
     }
 
+    /// Función encargada de ejecutar el algoritmo de RA
+    ///
+    /// Recibe como parametros lo siguiente:
+    /// - n: usize: Numero de generaciones
+    /// - max_life_time:usize : Maximo tiempo de vida de cada generación
+    /// - souls_size:usize: Tamaño de las almas.
+    /// - communities_size:usize : Tamaño de las comunidades
+    /// - nombre_archivo:String : Nombre del archivo a generar.
+    ///
+    /// La función se encarga de generar las  almas, escoger el mejor guru y empezar las iteraciones por
+    /// generacion, por lo que cada iteración de la generación se encarga de sacar los animales de su confinamiento
+    /// ordenar los karma, generar las poblaciones y ejecutar cada uno de los procesos de cada generación mientras se
+    /// mantenga el tiempo de vida. Posteriormente recolecta las almas de la poblacion, adquiere las almas que se encuentran
+    /// en el nirvana, mientras que de la misma forma toma a aquellos que serán castigados convirtiendolos en animales. 
+    /// Finalmente se encarga de gestionar si ocurrio un estancamiento de las soluciones.
+    ///
+    /// Una vez terminada la ejecución, hace barrido en los valores que se encuentran en el nirvana y escribe la mejor solución en el archivo correspondiente
+    ///
     pub fn iniciar(&mut self, n: usize, max_life_time: usize, souls_size: usize, communities_size: usize, nombre_archivo: String) {
         let mut souls: Vec<Souls> = self.generar_souls(souls_size, max_life_time as f64);
         for s in &mut souls {
@@ -148,6 +173,14 @@ impl Ra {
         liberados
     }
 
+    /// Función encargada de gestionar el estancamiento
+    ///
+    /// Si el fitness del mejor guru es mejor que el actual reinicia el contador y prosigue, en otro caso aumenta
+    /// el contador en uno, una vez que llegamos al estancamiento a la mitad de las almas será realizado el valor contrario
+    /// de la solución convirtiendo sus 0ros en 1nos y sus 1nos en 0ros.
+    ///
+    /// Recibe como parametro el vector de almas ordenado de manera ascendente.
+    ///
     fn gestionar_estancamiento(&mut self, souls: &mut Vec<Souls>) {
         let mejor_actual = self.best_guru.as_ref().map(|g| g.karma).unwrap_or(f64::MAX);
         if mejor_actual < self.fitness_historico {
@@ -170,6 +203,14 @@ impl Ra {
         }
     }
 
+    /// Función encargada de recolectar las almas de la población.
+    /// Para ello itera sobre cada una de las almas, para despues recopilarlas para regresarlas
+    /// como el nuevo vector de almas.
+    ///
+    /// Parametro
+    /// - poblacion:Humans : Se encarga de proporcionar las poblaciones
+    ///
+    /// Regresa la recopilación de las almas.
     fn recolectar_almas(&mut self, mut poblacion: Humans) -> Vec<Souls> {
         let mut todas = Vec::new();
         todas.append(&mut poblacion.ateos);
@@ -183,6 +224,10 @@ impl Ra {
         todas
     }
 
+    /// Función encargada de actualizar el mejor guru.
+    ///
+    /// Parametro:
+    /// - poblacion: &Vec<Souls> : Las almas de la cual tomar el nuevo guru.
     fn actualizar_best_guru(&mut self, poblacion: &Vec<Souls>) {
         for s in poblacion {
             match &self.best_guru {
@@ -196,6 +241,13 @@ impl Ra {
         }
     }
 
+    /// Función encargada de ejecutar los algoritmos dependiendo de cada individuo para su aproximación a la solución
+    /// En caso de que algún guru mejore la solución general se selecciona un nuevo mejor guru
+    ///
+    /// Parametros: 
+    /// - poblacion:&mut Humans : Poblacion de las personas
+    /// - max_life_time:usize : vida maxima que puede tener una generación
+    ///
     fn ejecutar_generacion(&mut self, poblacion: &mut Humans, max_life_time : usize) {
         for i in 0..max_life_time {
             let anio = i as f64;
@@ -213,6 +265,14 @@ impl Ra {
         }
     }
 
+    /// Función encargada de las acciones de un guru
+    ///
+    /// Se encarga de iterar sobre cada uno de los miembros de la comunidad, cada guru se
+    /// influencia del mejor guru y se encarga de ser autodidacta para finalmente actualizar su karma
+    ///
+    /// Parametros:
+    /// - anio: Edad actual de la poblacion.
+    ///
     fn perform_guru(&mut self, anio: f64){
         for c in self.comunidad.iter_mut() {
             let guru = &mut c.guru;
@@ -224,6 +284,15 @@ impl Ra {
         }
     }
 
+    /// Función encargada de las acciones de una persona común.
+    ///
+    /// La función se encarga de iterar sobre cada una de las comunidades y en cada comunidad
+    /// va a iterar sobre cada uno de los inviduos, los cuales se encargan de verse influenciados
+    /// por el mejor guru, el guru de su comunidad y el vecino de la izquierda en el vector de communers.
+    /// Una vez terminado, si alguna persona es mejor que el guru de la comunidad se intercambian.
+    ///
+    /// Parametros:
+    /// - anio: Edad actual de la población.
     fn perform_commoner(&mut self, anio: f64) {
         for grupo in self.comunidad.iter_mut() {
             let mut nuevo_guru_indice : i64 = -1;
@@ -257,6 +326,12 @@ impl Ra {
         }
     }
 
+    /// Función encargada de las acciones de una persona ateista.
+    ///
+    /// Cada ateo se encarga de hacer una busqueda autodidacta
+    ///
+    /// Parametros:
+    /// - anio: Edad actual de la población.
     fn perform_atheist(&mut self, atheist:&mut Vec<Souls>, anio: f64) {
         for i in 0..atheist.len()  {
             atheist[i].autodidacta(anio);
@@ -264,6 +339,15 @@ impl Ra {
         }
     }
 
+    /// Función encargada de realizar una muerte aleatoria.
+    ///
+    /// La función se encarga de realizar la muerte aleatoria de un miembro de la población. Dada una
+    /// probabilidad se encarga de elegir un valor aleatorio sobre el cual seleccionara si eliminar a un guru
+    /// a una persona comun o a un ateista.
+    ///
+    /// Parametros:
+    /// - poblacion: &mut Humans: población de la cual tomar un individuo.
+    ///
     fn random_death(&mut self, poblacion: &mut Humans) {
         let p = self.rng.random_range(0.0..1.0);
         if p < 0.2 {
@@ -297,7 +381,10 @@ impl Ra {
             }
         }
     }
-    
+
+    /// Función encargada de obtener el indice de un guru.
+    ///
+    /// Función encargada de obtener el indice del mejor individuo entre un vector de almas.
     fn get_guru_index(communers: &Vec<Souls>) -> usize {
         let mut best_index = 0;
         for (i, c) in communers.iter().enumerate() {
@@ -307,7 +394,17 @@ impl Ra {
         }
         return best_index;
     }
-    
+
+
+    /// Función encargada de generar un conjunto de almas dada el tamaño de las almas y el tiempo maximo de vida de una generación
+    ///
+    /// Parametros:
+    /// - souls_size: usize: Tamaño de las almas
+    /// - max_life_time: f64: Tiempo maximo de vida.
+    ///
+    /// La función  se encarga de generar una nueva semilla de manera aleatoria, para después con él generar un nuevo generador
+    /// de numeros aleatorios y finalmente una nueva alma, aleatorizar la solución y calcular su karma.
+    ///
     fn generar_souls(&mut self, souls_size : usize, max_life_time: f64) -> Vec<Souls>{
         let mut almas : Vec<Souls> = Vec::new();
         for i in 0..souls_size {
@@ -322,6 +419,19 @@ impl Ra {
         return almas;
     }
 
+    /// Función encargada de generar una población dado el tamaño de una comunidad y las almas a clasificar
+    ///
+    /// La función se encarga de limpiar la comunidad, generar los nuevos gurus, despues aleatoriamente
+    /// toma un numero de ateos entre el rango de ateos a generar. Una vez realizado esto divide las almas restantes
+    /// entre distintas comunidades hasta que no queden almas.
+    /// Finalmente regresa la estructura de la poblacion.
+    ///
+    /// Parametros:
+    /// - communities_size: usize: Tamaño de la comunidad
+    /// - souls: Vec<Souls>: Almas a clasificar
+    ///
+    /// Regresa
+    /// Estructura de poblacion Humans con las almas clasificadas.
     fn generar_poblacion(&mut self, communities_size: usize, mut souls: Vec<Souls>) -> Humans {
 
         self.comunidad.clear();

@@ -1,6 +1,16 @@
 use rand::Rng;
 use rand::rngs::StdRng;
 
+/// Estructura correspondiente a un alma
+///
+/// La estructura se encarga de almacenar la solución como un vector de u32, donde el valor
+/// 0 corresponde la variable puesta en falso y el valor 1 corresponde a la variable en verdadero.
+///
+/// De la misma manera almacena la formula para sus evaluaciones, el karma con el que cuenta el alma, el
+/// tamaño de las clausulas y de las variables, su generar de numeros aleatorios, una referencia al karma anterior
+/// y la edad maxima así como su id entre las almas para posterior identificación
+///
+
 #[derive(Clone, Debug)]
 pub struct Souls {
     formula: Vec<i64>,
@@ -15,6 +25,7 @@ pub struct Souls {
     pub id: usize,
 }
 
+/// Implementación de igualdad en las almas
 impl PartialEq for Souls {
     fn eq(&self, other: &Self) -> bool {
         self.solucion == other.solucion && self.karma == other.karma
@@ -22,6 +33,16 @@ impl PartialEq for Souls {
 }
 
 impl Souls {
+
+    /// Constructor de las almas
+    ///
+    /// Recibe como parametros lo siguiente:
+    /// - n_var:usize : Corresponde al numero de variables de la fórmula.
+    /// - formula:Vec<i64> : Corresponde al vector que representa la fórmula.
+    /// - rng:StdRng : Corresponde al generador de numeros aleatorios.
+    /// - edad_maximo:f64 : Corresponde a la edad maxima que puede tener una persona.
+    /// - id:usize : Corresponde al id del alma.
+    ///
     pub fn new( n_var : usize, formula: Vec<i64>, rng : StdRng, k : usize, edad_maximo: f64, id: usize) -> Self {
 
         Souls {
@@ -38,12 +59,25 @@ impl Souls {
         }
     }
 
+    /// Función encargada de aleatorizar_solucion
+    ///
+    /// La función recorre todo el vector de soluciones generando valores aleatorios.
+    ///
     pub fn aleatorizar_solucion(&mut self) {
         for i in 1..self.solucion.len() {
             self.cambiar_valor_aleatorio(i);
         }
     }
 
+    /// Función encargada de simular la influencia de un alma a otra alma
+    ///
+    /// La función se encarga de revisar las diferencias entre dos soluciones, a partir de estas literales se
+    /// selecciona una de manera aleatoria, después a partir de la edad de nuestra persona se decide si está dispuesta a cambiar
+    /// sin revisar antes que el karma mejore.
+    ///
+    /// Recibe como parametros lo siguiente:
+    /// - guia:Souls: Alma de la cual ser influenciado
+    /// - anio: f64: edad actual de la persona.
     pub fn influenciar(&mut self, guia: Souls, anio: f64) {
         let diferencias : Vec<usize> = (0..self.n_var).filter(|&i| self.solucion[i] != guia.solucion[i]).collect();
 
@@ -67,6 +101,11 @@ impl Souls {
         }
     }
 
+    /// Función encargada de realizar el barrido de la solución del alma.
+    ///
+    /// La función se encarga de revisar cada uno de los valores positivos tratando de cambiarlos a negativo
+    /// en caso de que el karma mejore entonces lo deja y continua con el resto de valores.
+    ///
     pub fn barrido(&mut self) {
         println!("Entramos barrido");
         for i in 0..self.solucion.len(){
@@ -83,6 +122,11 @@ impl Souls {
         println!("Barrido: {}", self.karma);
     }
 
+    /// Función encargada de realizar el estudio autodidacta
+    ///
+    /// Filtra las clausulas negativas, a partir de las cuales selecciona una literal para cambiar su valor, si el karma mejora lo conserva, si no mejora entonces lo selecciona de acuerdo a la edad de la persona.
+    /// Si no hay clausulas negativas entonces busca apagar una variable positiva, si el karma no mejora la vuelve a encender.
+    ///
     pub fn autodidacta(&mut self, anio: f64) {
     
         let mut clausulas_rotas = Vec::new();
@@ -131,7 +175,11 @@ impl Souls {
             }
         }
     }
-    
+
+    /// Función encargada de cambiar el valor de un indice de la solución de manera aleatoria
+    ///
+    /// Recibe como parametro el indice a cambiar.
+    ///
     pub fn cambiar_valor_aleatorio(&mut self, i : usize) {
         self.solucion[i] = if self.rng.random_range(0.0..1.0) < 0.5 {
             0
@@ -140,6 +188,9 @@ impl Souls {
         };
     }
 
+    /// Función encargada de cambiar el valor de un indice de la solución.
+    ///
+    /// Recibe como parametro el indice a cambiar. 
     pub fn cambiar_valor(&mut self, i : usize) {
         self.solucion[i] = if self.solucion[i] == 0 {
             1
@@ -149,7 +200,11 @@ impl Souls {
     }
 
     
-
+    /// Función encargada de calcular el fitness de una solución con el modelo proporcionado
+    ///
+    /// La función se encargada de calcular el numero de clausulas que se encuentran negativas y las multiplica
+    /// por el cuadrado del numero de variables totales, posteriormente
+    /// calcula el número de variables positivas, las suma y divide el resultado entre el numero de variables totales.
     pub fn fitness(&self) -> f64 {
         let mut i = 0;
         let mut clausulas = 0;
@@ -183,6 +238,7 @@ impl Souls {
         return f; 
     }
 
+    /// Función encargada de evaluar la variable de acuerdo al valor de la solución asignada.
     fn evaluar_variable(&self, i : usize) -> u32 {
         if self.formula[i] > 0 {
             return self.solucion[self.formula[i] as usize];
