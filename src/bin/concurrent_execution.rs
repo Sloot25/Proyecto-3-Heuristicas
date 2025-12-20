@@ -1,5 +1,4 @@
 use Proyecto3::constructor_3sat::Constructor_3sat;
-use Proyecto3::souls::Souls;
 use Proyecto3::ra::Ra;
 use std::env;
 use std::collections::VecDeque;

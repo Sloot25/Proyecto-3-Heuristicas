@@ -1,4 +1,4 @@
-use rand::{Rng, SeedableRng};
+use rand::Rng;
 use rand::rngs::StdRng;
 
 #[derive(Clone, Debug)]
@@ -133,7 +133,7 @@ impl Souls {
     }
     
     pub fn cambiar_valor_aleatorio(&mut self, i : usize) {
-        self.solucion[i] = if self.rng.gen_range(0.0..1.0) < 0.5 {
+        self.solucion[i] = if self.rng.random_range(0.0..1.0) < 0.5 {
             0
         } else {
             1
