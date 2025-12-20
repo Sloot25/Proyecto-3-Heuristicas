@@ -1,14 +1,14 @@
 \input{format.tex}
 
 \author{Vidal Aguilar Diego Jesus}
-\title{Algoritmo de optimización usando el concepto de reencarnación para optimización de minimas variables positivas para formulas 3-SAT}
+\title{Algoritmo de optimización usando el concepto de reencarnación para optimización de minimas variables positivas para formulas 3SAT}
 \email{vidalaguilardiego@cinecias.unam.mx}
 \universidad{Universidad Nacional Autonoma de México \\ Facultad de Ciencias}
 
 \begin{document}
 \titulo
 \resumen{
-  El presente trabajo es una implementación de busqueda local del algoritmo de optimización de busqueda de pinguinos para la solución del problema k-MST. La implementación corresponde a la discretización del algoritmo de optimización de busqueda de pinguinos [1]. Manipulando la discretización para que realice una busqueda local y su respectiva implementación en Rust. 
+  El presente trabajo es una implementación de busqueda local del algoritmo de optimización usando el concepto de reencarnación (RA)[1] para la minimización de las variables positivas en una formula 3SAT (Minimun Ones 3SAT). De esta manera realizando distintas pruebas de la implementación realizada en Rust verificando la eficacia de la heuristica para la optimización en diversos problemas.
 }
 
 
@@ -18,8 +18,7 @@ El trabajo actual consiste en la implementación del algoritmo de optimización 
 
 A partir de este trabajo se modela el problema de minimizar las variables positivas de cualquier fórmula 3SAT proporcionada bajo la condición que la fórmula debe ser satisfacible para considerarse válida. Este modelo se realiza para buscar convertir este problema en uno que pueda ser manejado por RA. \\
 
-Al igual que se realiza la implementación respectiva del problema con algunos ejemplos tomados de la base de datos % Fuente de la base de datos
-y el generador de problemas 3SAT propuesto, para posteriormente poder analizar los resultados obtenidos y realizar las modificaciones pertinentes para llegar a una conclusión sobre RA y el módelo dado.
+Al igual que se realiza la implementación respectiva del problema con algunos ejemplos tomados de la base de datos ([5])y el generador de problemas 3SAT propuesto, para posteriormente poder analizar los resultados obtenidos y realizar las modificaciones pertinentes para llegar a una conclusión sobre RA y el módelo dado.
 
 \section{Problema a Resolver}
 
@@ -709,16 +708,159 @@ pub fn iniciar(&mut self, n: usize, max_life_time: usize, souls_size: usize, com
 
 \section{Resultados}
 
-La heuristica fue probada para distintos casos de funcionamiento, el primero de ellos fue el archivo \textit{prueba.txt} presente en la implementación del programa, para realizar estas pruebas se siguió una configuración basada en lo siguiente:
+La heuristica fue probada para distintos casos de funcionamiento, el primero de ellos fue el archivo \textit{prueba.txt} presente en la implementación del programa, para realizar estas pruebas se siguió una configuración basada en 300 generaciones, 150 es el tiempo maximo de vida, 500 almas para 25 comunidades.
+
+De esta manera el resultado que he obtenido es [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] correspondiente al fitness $0.23529411764705882$. Resultado el cual corresponde a la siguiente gráfica:
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{RA_3.png}
+  \caption{Evaluación de la formula en prueba.txt.}
+\end{figure}
+
+Pero este no ha sido el único resultado encontrado, por ello es que es posible obtener: [0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0] correspondiente al fitness $0.3137254901960784$. Resultado el cual corresponde a la siguiente gráfica:
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{RA_4.png}
+  \caption{Evaluación de la formula en prueba.txt.}
+\end{figure}
+
+Lo que nos indica que podemos optimizar los valores, pero al encontrar facilmente los resultados, es que he obtado por buscar en una base de problemas % Base de problemas
+3SAT, donde al probar el problema \textit{uf50-01.cnf} es el primero que hemos analizado y consiguiendo el siguiente resultado [0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0] donde el fitness corresponde a $0.37254901960784315$, De esta manera siendo está la gráfica generada:
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{RA_5.png}
+  \caption{Evaluación de la formula en uf50-01.cnf.}
+\end{figure}
+
+Cuando subimos la dificultad de los problemas a uno con más clausulas y con más variables para asignar el valor es que nos encontramos con el inconveniente que ha ido presentandose en los distintos analisis, podemos ver que para \textit{uf100-01.cnf} de tal manera que obtenemos el resultado [0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1] correspondiente al fitness $101.43564356435644$.
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{RA_6.png}
+  \caption{Evaluación de la formula en uf100-01.cnf.}
+\end{figure}
+
+Donde observamos que cada uno de los valores aunque siguen una minimización proyectiva, sigue dando saltos entre el fitness de un lado a otro sin poder llegar a satisfacibilidad, por lo que entre mayor sean los valores, más le cuesta a la heuristica llegar a satisfacibilidad. debido a que la manera en la que trabaja es buscando soluciones y copiando las mejores soluciones buscando llegar a esa, haciendo que entre mayor sea el espacio de busqueda, más simple sea quedarse estancado sin llegar a ser satisfacible.
+
+Por ello es que he optado por meter dos variantes, esto nos indica que el algoritmo no está explorando lo suficiente, debido a que no llega a satisfacibilidad, por lo cual en lugar de buscar que nuestro individuo copie a edad temprana y deje de seguir a nuestro guru cuando envejezca, buscamos que a edad temprana sea rebelde y no busque seguir al guru, si no que busque explorar sus propias opciones, por ello es que de manera aleatoria se ha optado por lo siguiente:
+
+\begin{lstlisting}
+    pub fn influenciar(&mut self, guia: Souls, anio: f64) {
+        let diferencias : Vec<usize> = (0..self.n_var).filter(|&i| self.solucion[i] != guia.solucion[i]).collect();
+
+        if diferencias.is_empty() {
+            return;
+        }
+        let i = diferencias[self.rng.random_range(0..diferencias.len())];
+        let valor = self.rng.random_range(0.0..1.0);
+        if valor >= ((anio+2.0) / self.edad_maximo) {
+            self.solucion[i] = guia.solucion[i];
+            self.karma = self.fitness();
+        } else {
+            let valor_original = self.solucion[i];
+            self.solucion[i] = guia.solucion[i];
+            let nuevo_fitness = self.fitness();
+            if nuevo_fitness < self.karma {
+                self.karma = nuevo_fitness;
+            } else {
+                self.solucion[i] = valor_original;
+            }
+        }
+    }
+\end{lstlisting}
+
+Donde a menor edad es que buscamos que sea capaz de elegir opciones que unicamente lo ayuden a mejorar y si no lo ayudan no elegir seguir al guru, mientras que para los procesos autodidacta buscamos restringir el espacio de busqueda de tal forma que la literal a asignar nuevo valor es tomada de aquellas literales que se encuentran en una clausula negativa y no en todo el espacio de busqueda.
+
+De la misma manera una vez que hemos llegado a satisfacibilidad buscamos apagar aquellas variables que se encuentran prendidas de manera aleatoria:
+
+\begin{lstlisting}
+    pub fn autodidacta(&mut self, anio: f64) {
+    
+        let mut clausulas_rotas = Vec::new();
+        let mut i = 0;
+        while i < self.formula.len() {
+            let v1 = self.evaluar_variable(i);
+            let v2 = self.evaluar_variable(i+1);
+            let v3 = self.evaluar_variable(i+2);
+            
+            if (v1 + v2 + v3) == 0 {
+                clausulas_rotas.push(i); 
+            }
+            i += 3;
+        }
+
+        if clausulas_rotas.is_empty() {
+            let positivos : Vec<usize> = (0..self.n_var).filter(|&i| self.solucion[i] == 1).collect();
+            let id = positivos[self.rng.random_range(0..positivos.len())];
+            self.cambiar_valor(id);
+            let nuevo_karma = self.fitness();
+            if nuevo_karma < self.karma {
+                self.karma = nuevo_karma;
+            } else {
+                self.cambiar_valor(id);
+            }
+            return;
+        }
+
+        let clausula_id = clausulas_rotas[self.rng.random_range(0..clausulas_rotas.len())];
+
+        let variable_id = self.rng.random_range(0..3);
+        let literal = self.formula[clausula_id + variable_id];
+        let variable_a_cambiar = literal.abs() as usize; 
+        self.cambiar_valor(variable_a_cambiar);
+        let nuevo_karma = self.fitness();
+
+        if nuevo_karma <= self.karma {
+            self.karma = nuevo_karma;
+        } else {
+            let probabilidad = (anio + 5.0) / self.edad_maximo; 
+            let random_val = self.rng.random_range(0.0..1.0);
+            if random_val > probabilidad { 
+                 self.karma = nuevo_karma;
+            } else {
+                self.cambiar_valor(variable_a_cambiar); // Revertir
+            }
+        }
+    }
+\end{lstlisting}
+
+Lo que nos ayuda generando los siguientes resultados para problemas más complejos, que no podía encontrar la heuristica explorando todo el espacio de busqueda. Donde la siguiente solución [0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1] nos genera el siguiente fitness $0.46534653465346537$ para el problema en \textit{uf100.cnf}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{RA_7.png}
+  \caption{Evaluación de la formula en uf100-01.cnf con los nuevos valores semilla 100.}
+\end{figure}
+
+Finalmente notando como ha cambiado ligeramente el comportamiento de los valores, pero sigue manteniendo la aleatoriedad de la heuristica, debido a que un cambio en nuestra asignación puede empeorar o mejorar enormemente la función de costo debido a que puedes perder facilmente la satisfacibilidad de nuestra formula.
+
+Teniendo para la semilla 615 el siguiente fitness $0.4129353233830846$ con la siguiente solución [0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0] para el problema \textit{uf200-01.cnf}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{RA_8.png}
+  \caption{Evaluación de la formula en uf200-01.cnf con los nuevos valores semilla 615.}
+\end{figure}
+
+
 \section{Conclusión y Trabajos Futuros}
 
-Es de esta que podemos concluir que la mejor configuración actual está dada por 120 pinguinos, 20 grupos, 300 niveles, pero esta configuración todavia nos mantiene lejos del minimo local, por lo que se debe de encontrar una manera de acercar mas las soluciones al minimo local sin necesitar del barrido.
+De esta manera podemos concluir que se ha llegado a optimizar algunas formulas de 3SAT dado a que si se han encontrado asignaciones que satisfagan las formulas obtenidas con distintos valores de asignación, pero aún así no se puede determinar que se hayan encontradon los mejores resultados del problema. \\
 
-Por ello lo más recomendable es optimizar el código de tal manera que tome un menor numero de tiempo para que evalue cada una de las semillas. Esto con la finalidad de poder realizar un mayor numero de niveles en un menor tiempo.
+De este trabajo podemos concluir tres cosas distintas, la primera de ellas es que nos encontramos con que el problema de minimización de variables positivas 3SAT es un problema que aumenta facilmente la dificultad del problema si encontrar la satisfacibilidaid de la formula ya es un problema complicado en sí, debido a que para poder dar con la satisfacibilidad se convirtió en un problema para mi implementación en problemas donde la dificultad de encontrar la satisfacibilidad era mayor. \\
 
-Finalmente otra de las formas de continuar con esta implementación es cambiar la manera en la que discretiza la heuristica, de una manera en la que la penalización de los niveles dependa del grupo en cuestión y no únicamente de todo el conjunto de pinguinos. De tal manera que la propuesta es buscar una implementación que en lugar de en cada iteración acercar a la mejor solución global cada grupo, hacerlo unicamente cuando nos encontramos en un minimo local, esto quiere decir, que el nivel se convertirá en un atributo de grupos y no en un atributo general de la heuristica, penalizando de esta manera el momento en el que el grupo ya no consiga mejores resultados, buscando acercarlo a la mejor solución global en ese momento y no antes.
+En segunda instancia podemos encontrarnos que la heuristica sale a relucir de una mejor manera para problemas que sean de decibilidad antes que problemas de optimización, debido a que el concepto de nirvana para extraer un alma de la ejecución del algoritmo, llega a cuestionarse. ¿Qué entiendes como iluminación?. Si la iluminación son aquellos individuos que cuenten con un mejor karma.¿En qué momento consideras un buen karma?. \\
 
-Hacer esto garantizaría una exploración mejor en sin necesidad de un número de pinguinos tan amplio. Concluyendo de esta manera que a la heuristica le falta mejorar todavía, pero los resultados son optimos aún considernado esto, llegando de esta manera a que los mejores resultados obtenidos son: $0.013484717846826592$ para k igual a 40 y $0.05718143633531069$ para k igual a 150
+En problemas de optimización como lo es Minimun Ones 3SAT, la dificultad de decir que un alma ha alcanzado el nirvana provoca tener que considerar un punto sobre el cual tomes como nirvana, dado que en los problemas de optimización no puedes determinar si has alcanzado el valor optimo entonces pierde el sentido poder concluir que has llegado al nirvana. \\
+
+Por ello es que está heuristica sale a relucir en aquellos problemas que no pueden ser considerados de optimización, si no aquellos de decidibilidad, donde puedas concluir que has encontrado una respuesta correcta (En este caso satisfacible) sin que te importe si es la mejor solución. \\
+
+De la misma manera podemos concluir a partir de los resultados obtenidos que la heuristica pierde fuerza una vez que encuentras un espacio de busqueda lo suficientemente grande, debido a que entre mayor sea el espacio de busqueda se han alcanzado con menos frecuencia soluciones factibles. Debido a que la heuristica funciona buscando seguir siempre a la mejor hasta ese momento, se pierde la oportunidad de salir de los minimos locales, cosa que he notado que no es suficiente con ``sacudir'' nuestras soluciones para dirigirnos a otro punto del espacio. \\
+
+La convergencia de la heuristica es demasiado rápida hacia los gurus, lo cual genera que rapidamente las almas convergan hacia una misma solución y por consiguiente un mismo minimo local. Por ello es que considero que como trabajo a futuro se encuentra buscar una manera de limitar la convergencia de las soluciones para meter una exploración más amplia y no unicamente basada en las posiciones iniciales las almas en el espacio de busqueda, si no de una aproximación que permita la exploración de una manera optima.
 
 \input{bibliography.tex}
 
