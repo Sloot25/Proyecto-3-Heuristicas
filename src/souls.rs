@@ -51,8 +51,8 @@ impl Souls {
             return;
         }
         let i = diferencias[self.rng.random_range(0..diferencias.len())];
-
-        if anio < self.edad_maximo * 0.75 {
+        let valor = self.rng.random_range(0.0..1.0);
+        if valor >= ((anio+2.0) / self.edad_maximo) {
             self.solucion[i] = guia.solucion[i];
             self.karma = self.fitness();
         } else {
@@ -75,27 +75,63 @@ impl Souls {
                 let fit = self.fitness();
                 if fit < self.karma {
                     self.karma = fit;
-                    println!("Mejora: {}", self.karma);
                 } else {
                     self.cambiar_valor(i);
                 } 
             }
         }
-
         println!("Barrido: {}", self.karma);
     }
 
     pub fn autodidacta(&mut self, anio: f64) {
-        let i = self.rng.random_range(1..self.n_var) as usize;
-        self.cambiar_valor(i);
+    
+        let mut clausulas_rotas = Vec::new();
+        let mut i = 0;
+        while i < self.formula.len() {
+            let v1 = self.evaluar_variable(i);
+            let v2 = self.evaluar_variable(i+1);
+            let v3 = self.evaluar_variable(i+2);
+            
+            if (v1 + v2 + v3) == 0 {
+                clausulas_rotas.push(i); 
+            }
+            i += 3;
+        }
+
+        if clausulas_rotas.is_empty() {
+            let positivos : Vec<usize> = (0..self.n_var).filter(|&i| self.solucion[i] == 1).collect();
+            let id = positivos[self.rng.random_range(0..positivos.len())];
+            self.cambiar_valor(id);
+            let nuevo_karma = self.fitness();
+            if nuevo_karma < self.karma {
+                self.karma = nuevo_karma;
+            } else {
+                self.cambiar_valor(id);
+            }
+            return;
+        }
+
+        let clausula_id = clausulas_rotas[self.rng.random_range(0..clausulas_rotas.len())];
+
+        let variable_id = self.rng.random_range(0..3);
+        let literal = self.formula[clausula_id + variable_id];
+        let variable_a_cambiar = literal.abs() as usize; 
+        self.cambiar_valor(variable_a_cambiar);
         let nuevo_karma = self.fitness();
-        if nuevo_karma >= self.karma && anio < self.edad_maximo * 0.75 {
-            self.cambiar_valor(i);
-        } else {
+
+        if nuevo_karma <= self.karma {
             self.karma = nuevo_karma;
+        } else {
+            let probabilidad = (anio + 5.0) / self.edad_maximo; 
+            let random_val = self.rng.random_range(0.0..1.0);
+            if random_val > probabilidad { 
+                 self.karma = nuevo_karma;
+            } else {
+                self.cambiar_valor(variable_a_cambiar); // Revertir
+            }
         }
     }
-
+    
     pub fn cambiar_valor_aleatorio(&mut self, i : usize) {
         self.solucion[i] = if self.rng.gen_range(0.0..1.0) < 0.5 {
             0
@@ -143,10 +179,7 @@ impl Souls {
         let costo_variable = 1.0;
         let clausulas_fallidas = (self.k - clausulas) as f64;
         
-        //println!("c: {}", clausulas );
-        //println!("p: {}", positivas);
         let f = ((clausulas_fallidas * castigo_clausula) + (positivas as f64 * costo_variable)) / (self.n_var) as f64;
-        //println!("f: {}", f);
         return f; 
     }
 
