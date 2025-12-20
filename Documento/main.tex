@@ -1,14 +1,14 @@
 \input{format.tex}
 
 \author{Vidal Aguilar Diego Jesus}
-\title{Algoritmo de optimización usando el concepto de reencarnación para optimización de minimas variables positivas para formulas 3SAT}
+\title{Algoritmo de optimización usando el concepto de reencarnación para optimización de mínimas variables positivas para fórmulas 3SAT}
 \email{vidalaguilardiego@ciencias.unam.mx}
-\universidad{Universidad Nacional Autonoma de México \\ Facultad de Ciencias}
+\universidad{Universidad Nacional Autónoma de México \\ Facultad de Ciencias}
 
 \begin{document}
 \titulo
 \resumen{
-  El presente trabajo es una implementación de busqueda local del algoritmo de optimización usando el concepto de reencarnación (RA)\cite{Sharma2010Reincarnation} para la minimización de las variables positivas en una formula 3SAT (Minimun Ones 3SAT). De esta manera realizando distintas pruebas de la implementación realizada en Rust verificando la eficacia de la heuristica para la optimización en diversos problemas.
+  El presente trabajo es una implementación de búsqueda local del algoritmo de optimización usando el concepto de reencarnación (RA)\cite{Sharma2010Reincarnation} para la minimización de las variables positivas en una fórmula 3SAT (Minimum Ones 3SAT). De esta manera realizando distintas pruebas de la implementación realizada en Rust verificando la eficacia de la heurística para la optimización en diversos problemas.
 }
 
 
@@ -18,97 +18,97 @@ El trabajo actual consiste en la implementación del algoritmo de optimización 
 
 A partir de este trabajo se modela el problema de minimizar las variables positivas de cualquier fórmula 3SAT proporcionada bajo la condición que la fórmula debe ser satisfacible para considerarse válida. Este modelo se realiza para buscar convertir este problema en uno que pueda ser manejado por RA. \\
 
-Al igual que se realiza la implementación respectiva del problema con algunos ejemplos tomados de la base de datos \cite{Hoos2000SATLIB}y el generador de problemas 3SAT propuesto, para posteriormente poder analizar los resultados obtenidos y realizar las modificaciones pertinentes para llegar a una conclusión sobre RA y el módelo dado.
+Al igual que se realiza la implementación respectiva del problema con algunos ejemplos tomados de la base de datos \cite{Hoos2000SATLIB} y el generador de problemas 3SAT propuesto, para posteriormente poder analizar los resultados obtenidos y realizar las modificaciones pertinentes para llegar a una conclusión sobre RA y el modelo dado.
 
 \section{Problema a Resolver}
 
-Como bien sabemos, el problema 3SAT es un caso especial del problema de satisfacibilidad \cite{Sipser2013Introduction} donde todas las formulas se encuentran en una forma especial.\\
+Como bien sabemos, el problema 3SAT es un caso especial del problema de satisfacibilidad \cite{Sipser2013Introduction} donde todas las fórmulas se encuentran en una forma especial.\\
 
-Una literal es una variable booleana o una variable booleana negada, tal como lo son $x$ o $\neg x$. Una clausula son varias literales conectadas con $\lor s$, tal como lo es $(x_1 \lor \neg x_2 \lor \neg x_3 \lor x_4)$. Una formula booleana que se encuentra en forma normal conjuntiva es llamada $cnf-formula$ y está comprende varias clausulas conectadas con $\land s$ como en:
+Una literal es una variable booleana o una variable booleana negada, tal como lo son $x$ o $\neg x$. Una cláusula son varias literales conectadas con $\lor s$, tal como lo es $(x_1 \lor \neg x_2 \lor \neg x_3 \lor x_4)$. Una fórmula booleana que se encuentra en forma normal conjuntiva es llamada $cnf-formula$ y está comprende varias cláusulas conectadas con $\land s$ como en:
 
 \begin{center}
   $(x_1 \lor \neg x_2 \lor \neg x_3 \lor x_4) \land (x_3 \lor \neg x_5 \lor x_6) \land (x_3 \lor \neg x_6)$ 
 \end{center}
 
-De esta manera una $3cnf-formula$ es aquella donde todas las clausulas tienen tres literales, tal como en:
+De esta manera una $3cnf-formula$ es aquella donde todas las cláusulas tienen tres literales, tal como en:
 
 \begin{center}
   $(x_1 \lor \neg x_2 \lor \neg x_3) \land (x_3 \lor \neg x_5 \lor x_6) \land (x_3 \lor \neg x_6 \lor x_4) \land (x_4 \lor x_5 \lor x_6)$
 \end{center}
 
-A partir de esto, es que definimos al problema $3SAT = \{ \langle \phi \rangle | \phi $ es una formula satisfacible $\}$. Si una asignación de las literales satisface una $cnf-formula$ cada clausula debería contener al menos una literal que evalue a 1. \\
+A partir de esto, es que definimos al problema $3SAT = \{ \langle \phi \rangle | \phi $ es una fórmula satisfacible $\}$. Si una asignación de las literales satisface una $cnf-formula$ cada cláusula debería contener al menos una literal que evalúe a 1. \\
 
-Como sabemos, el problema $3SAT$ es un problema $NP$  \cite{Sipser2013Introduction}  es a partir de encontrar las asignaciones de satisfacibilidad que podemos plantear la pregunta: ¿Está es la única asignación que hace satisfacible la formula? ¿La asignación tiene el minimo número de variables positivas posibles?. \\
+Como sabemos, el problema $3SAT$ es un problema $NP$ \cite{Sipser2013Introduction} es a partir de encontrar las asignaciones de satisfacibilidad que podemos plantear la pregunta: ¿Esta es la única asignación que hace satisfacible la fórmula? ¿La asignación tiene el mínimo número de variables positivas posibles? \\
 
-Por lo que el problema a resolver de este trabajo consiste en buscar optimizar lo más posible las asignaciones satisfacibles de una formula en forma 3SAT, problema que conocemos como Minimun Ones 3SAT, que como sabemos son NP-Hard \cite{Yu2016SCS}
+Por lo que el problema a resolver de este trabajo consiste en buscar optimizar lo más posible las asignaciones satisfacibles de una fórmula en forma 3SAT, problema que conocemos como Minimum Ones 3SAT, que como sabemos son NP-Hard \cite{Yu2016SCS}.
 
 \section{Desarrollo}
 
-\subsection{Heuristica}
+\subsection{Heurística}
 
 Para este problema se hizo uso de la heurística de optimización basada en el concepto de reencarnación (RA), la cual busca emplear el concepto de reencarnación a través de la simulación de poblaciones que busquen generar buen Karma hasta aproximarse al Nirvana. \\
 
-RA utiliza las técnicas de local y busqueda basada en población para cubrir la exploración en el espacio de busqueda. La heurística se basa en generar una población se divida en distintos grupos de personas:
+RA utiliza las técnicas de local y búsqueda basada en población para cubrir la exploración en el espacio de búsqueda. La heurística se basa en generar una población que se divida en distintos grupos de personas:
 
 \begin{itemize}
-\item \textbf{Gurus}: Los gurus son las almas que tienen un mejor karma, estos son los encargados de guiar a los seguidores de su comunidad hacía la iluminación, entendiendo la iluminación como un mejor karma.
-\item \textbf{Gente Común}: Las personas comunes son aquellos que siguen a un Guru buscando encontrar la iluminación, los entendemos como aquellos individuos alumnos de un Guru que a través de sus enseñanzas buscan mejorar.
-\item \textbf{Ateos:} Los ateos son las personas que no siguen a nadie, aquellos que hacen la busqueda de mejorar el karma por su propia cuenta.
+\item \textbf{Gurús}: Los gurús son las almas que tienen un mejor karma, estos son los encargados de guiar a los seguidores de su comunidad hacía la iluminación, entendiendo la iluminación como un mejor karma.
+\item \textbf{Gente Común}: Las personas comunes son aquellos que siguen a un Gurú buscando encontrar la iluminación, los entendemos como aquellos individuos alumnos de un Gurú que a través de sus enseñanzas buscan mejorar.
+\item \textbf{Ateos:} Los ateos son las personas que no siguen a nadie, aquellos que hacen la búsqueda de mejorar el karma por su propia cuenta.
 \item \textbf{Nirvana:} El nirvana son los iluminados, aquellos que han mejorado lo más posible su karma y no pueden mejorar más.
-\item \textbf{Animales:} Aquellos que han tenido un mal karma en vidas pasadas se encuentran con convertirse en animales que no realizaran ninguna acción hasta poder reencarnar como persona después de pagar la penitencia.
+\item \textbf{Animales:} Aquellos que han tenido un mal karma en vidas pasadas se encuentran con convertirse en animales que no realizarán ninguna acción hasta poder reencarnar como persona después de pagar la penitencia.
 \end{itemize}
 
-De esta forma se generá una una población de almas, donde las almas representan la información del karma de un individuo así como la situación detrás de esa karma generada, es decir, la solución que nos ha llevado a conseguir esa karma. Estas almas serán repartidas dentro de los distintos conjuntos. \\
+De esta forma se genera una población de almas, donde las almas representan la información del karma de un individuo así como la situación detrás de ese karma generada, es decir, la solución que nos ha llevado a conseguir ese karma. Estas almas serán repartidas dentro de los distintos conjuntos. \\
 
-Una vez que se han asignado aquellas almas que serán humanos, estos se dividirán en 3 conjuntos, donde el primero de ellos es el conjunto de los Gurus, donde cada uno de los gurus será el guia de una comunidad, de esta manera el tamaño de los gurus debe ser igual al tamaño de las comunidades. \\
+Una vez que se han asignado aquellas almas que serán humanos, estos se dividirán en 3 conjuntos, donde el primero de ellos es el conjunto de los Gurús, donde cada uno de los gurús será el guía de una comunidad, de esta manera el tamaño de los gurús debe ser igual al tamaño de las comunidades. \\
 
-Para que un alma pueda fungir como guru debe de declararse como el máximo exponente de su comunidad, es decir, el alma con el mejor karma dentro de la comunidad. De la misma manera debe de cumplirse que el numero de gurus debe de ser menos que el numero de humanos. Es por ello que el algoritmo debe de mantener un rastreo de los gurus de cada comunidad, para que pueda haber este acercamiento a los gurus. Pero también dentro de los guru se debe de seguir al mejor guru de todas las comunidades. \\
+Para que un alma pueda fungir como gurú debe de declararse como el máximo exponente de su comunidad, es decir, el alma con el mejor karma dentro de la comunidad. De la misma manera debe de cumplirse que el número de gurús debe de ser menor que el número de humanos. Es por ello que el algoritmo debe de mantener un rastreo de los gurús de cada comunidad, para que pueda haber este acercamiento a los gurús. Pero también dentro de los gurús se debe de seguir al mejor gurú de todas las comunidades. \\
 
-De esta forma, tenemos otro grupo de personas, el cual corresponderá a la gente común, los cuales seran alumnos de los gurus y cada uno será el encargado de seguir al guru de su comunidad. Finalmente con el resto de individuos tendremos Ateos, los cuales buscan su propio aprendizaje. \\
+De esta forma, tenemos otro grupo de personas, el cual corresponderá a la gente común, los cuales serán alumnos de los gurús y cada uno será el encargado de seguir al gurú de su comunidad. Finalmente con el resto de individuos tendremos Ateos, los cuales buscan su propio aprendizaje. \\
 
 Cada persona tiene un karma, el cual es generado mientras se encuentre con vida (ya sea bueno o malo), por lo que cada persona debe de contar con un máximo tiempo de vida, para agregar aleatoriedad a nuestro algoritmo, una persona puede morir en cualquier momento de su vida. \\
 
-La busqueda del algoritmo, se basa en que cada comunidad se vea influenciada por los distintos miembros de su comunidad, dentro de cada comunidad la gente común se verá influenciada por los gurus respectivos de la comunidad, también se verán influenciados por su vecino y el mejor guru de todos. Mientras que cada guru se encuentra influenciado por el mejor guru y su autoestudio buscando mejorar. Mientras que los ateos solamente realizan autoestudio. \\
+La búsqueda del algoritmo, se basa en que cada comunidad se vea influenciada por los distintos miembros de su comunidad, dentro de cada comunidad la gente común se verá influenciada por los gurús respectivos de la comunidad, también se verán influenciados por su vecino y el mejor gurú de todos. Mientras que cada gurú se encuentra influenciado por el mejor gurú y su autoestudio buscando mejorar. Mientras que los ateos solamente realizan autoestudio. \\
 
-Una vez que la población de la generación ha muerto, se recolectan las almas para ser juzgadas de acuerdo al karma obtenido en su anterior vida, las almas con mejor karma renacerán como gurus, mientras que las almas promedio se convertirán en gente común (Considerando también la separación de los ateos). Finalmente las almas con el peor karma se convierten en animales, los cuales no podrán reencarnar como personas hasta que su castigo termine. \\
+Una vez que la población de la generación ha muerto, se recolectan las almas para ser juzgadas de acuerdo al karma obtenido en su anterior vida, las almas con mejor karma renacerán como gurús, mientras que las almas promedio se convertirán en gente común (Considerando también la separación de los ateos). Finalmente las almas con el peor karma se convierten en animales, los cuales no podrán reencarnar como personas hasta que su castigo termine. \\
 
 \begin{figure}[h!]
   \centering
   \includegraphics[width=0.7\textwidth]{RA_1.png}
-  \caption{Influencia dentro de una comunidad. Cada miembro de la comunidad influye en su vecino y el guru influye en todos}
+  \caption{Influencia dentro de una comunidad. Cada miembro de la comunidad influye en su vecino y el gurú influye en todos}
 \end{figure}
 
-En la figura 1 podemos observar como es que ocurre la influencia dentro de una comunidad, donde el Guru es aquel que influye centro de todos guiando a los individuos de su comunidad hacia un mejor karma. Mientras que observamos que una población se comparte de la siguiente manera:
+En la figura 1 podemos observar cómo es que ocurre la influencia dentro de una comunidad, donde el Gurú es aquel que influye dentro de todos guiando a los individuos de su comunidad hacia un mejor karma. Mientras que observamos que una población se comparte de la siguiente manera:
 
 \begin{figure}[h!]
   \centering
   \includegraphics[width=0.7\textwidth]{RA_2.png}
-  \caption{Influencia dentro de una población. Cada miembro de la comunidad influye en su vecino y el guru influye en todos. Mientras que el mejor guru influye en todas las comunidades.}
+  \caption{Influencia dentro de una población. Cada miembro de la comunidad influye en su vecino y el gurú influye en todos. Mientras que el mejor gurú influye en todas las comunidades.}
 \end{figure}
 
-De esta forma es que entendemos la influencia como la aproximación a la solución del alma que nos está influenciando, dando de esta forma que buscamos que el alma de los individuos se asemeje a la solución de nuestros gurus y la solución de los gurus a la solución del mejor guru.
+De esta forma es que entendemos la influencia como la aproximación a la solución del alma que nos está influenciando, dando de esta forma que buscamos que el alma de los individuos se asemeje a la solución de nuestros gurús y la solución de los gurús a la solución del mejor gurú.
 
 \subsection{Modelo}
 
-Para modelar el problema en particular, buscamos entender el problema como un problema de optimización sobre el cual se busque minimizar la variable dada. Dado que para resolver el problema de minimización lo primero que debemos de encontrarnos es tener una asignación que sea satisfacible. Al realizar la función de costo es el primer parametro que buscamos considerar.
+Para modelar el problema en particular, buscamos entender el problema como un problema de optimización sobre el cual se busque minimizar la variable dada. Dado que para resolver el problema de minimización lo primero que debemos de encontrarnos es tener una asignación que sea satisfacible. Al realizar la función de costo es el primer parámetro que buscamos considerar.
 
-Una vez que hemos encontrado una asignación que genere satisfacibilidad, es que buscamos optimizar disminuyendo el numero de variables positivas de tal manera que no pierda satisfacibilidad y logré disminuir las variables positivas.
+Una vez que hemos encontrado una asignación que genere satisfacibilidad, es que buscamos optimizar disminuyendo el número de variables positivas de tal manera que no pierda satisfacibilidad y logre disminuir las variables positivas.
 
-Por eso para el problema de Minización de Variables Positivas para formulas 3SAT buscamos que las literales correspondientes a la formula se conviertan en un arreglo sobre el cual trabajaremos la asignación de variables. De esta forma para revisar que la formula sea satisfacible con la asignación dada basta con revisar el número de clausulas que se encuentran sin ser verdad.
+Por eso para el problema de Minimización de Variables Positivas para fórmulas 3SAT buscamos que las literales correspondientes a la fórmula se conviertan en un arreglo sobre el cual trabajaremos la asignación de variables. De esta forma para revisar que la fórmula sea satisfacible con la asignación dada basta con revisar el número de cláusulas que se encuentran sin ser verdad.
 
-Sabemos que a partir de una clausula que no se evalue a verdadero entonces la formula deja de ser satisfacible, en particular decir si es o no es no nos proporciona nada de información, por lo que buscaremos será calcular el numero de clausulas que quedan sin satisfacer de acuerdo a las clausulas totales de la formula:
+Sabemos que a partir de una cláusula que no se evalúe a verdadero entonces la fórmula deja de ser satisfacible, en particular decir si es o no es no nos proporciona nada de información, por lo que buscaremos será calcular el número de cláusulas que quedan sin satisfacer de acuerdo a las cláusulas totales de la fórmula:
 
 \begin{center}
   $Clausulas_{restantes} = Clausulas_{totales} - Clausulas_{positivas}$. 
 \end{center}
 
-Siendo este el indicador que tomaremos para satisfacibilidad, notemos que este numero se hace 0 cuando la formula es satisfacible. Por ello es que necesitamos otro parametro a considerar, dicho parametro está dado por el numero de variables que se encuentran positivas, a mayor numero de variables positivas, mayor será el costo:
+Siendo este el indicador que tomaremos para satisfacibilidad, notemos que este número se hace 0 cuando la fórmula es satisfacible. Por ello es que necesitamos otro parámetro a considerar, dicho parámetro está dado por el número de variables que se encuentran positivas, a mayor número de variables positivas, mayor será el costo:
 
 \begin{center}
   $Costo = Clausulas_{restantes} + Variables_{positivas}$. 
 \end{center}
 
-Esto nos genera problemas, debido a que las situaciones donde el número de clausulas sea similar al número de variables entonces la función de costo nos llevará por lugares que no queremos, dado que encontrar la satisfacibilidad es lo primordial, es que buscamos generar mayor peso a las clausulas, esto se genero de la siguiente manera:
+Esto nos genera problemas, debido a que las situaciones donde el número de cláusulas sea similar al número de variables entonces la función de costo nos llevará por lugares que no queremos, dado que encontrar la satisfacibilidad es lo primordial, es que buscamos generar mayor peso a las cláusulas, esto se generó de la siguiente manera:
 
 \begin{center}
   $Costo = Clausulas_{restantes} \times Variables_{totales}^2 +  Variables_{positivas}$.
@@ -122,7 +122,7 @@ Dado que esto nos genera valores muy altos y queremos remarcar el momento en el 
 
 \subsection{Implementación}
 
-La implementación del proyecto se realizo usando Rust como lenguaje de programación, para el cual lo primero de lo que nos encargamos fue de definir un formato para la lectura de las formulas 3SAT. Por ello el formato se basa en un archivo donde cada linea corresponda a una clausula, cada literal separada por comas, y cada literal se encuentra representada por un número, el cual si es numero negativo la literal es un negada, mientras que si se encuentra positva la literal se encuentra como tal. \\
+La implementación del proyecto se realizó usando Rust como lenguaje de programación, para el cual lo primero de lo que nos encargamos fue de definir un formato para la lectura de las fórmulas 3SAT. Por ello el formato se basa en un archivo donde cada línea corresponda a una cláusula, cada literal separada por comas, y cada literal se encuentra representada por un número, el cual si es número negativo la literal es un negada, mientras que si se encuentra positiva la literal se encuentra como tal. \\
 
 Mientras que por ello mismo la solución no cuenta con consideración del 0. Dando que los archivos respectivos a una fórmula sean de la forma:
 
@@ -149,7 +149,7 @@ Mientras que por ello mismo la solución no cuenta con consideración del 0. Dan
 
 Mientras que cada uno de estos archivos deben ser correctamente leídos para generar una fórmula 3SAT.
 
-Las formulas 3SAT serán implementadas como un Vector, en el cual cada posición corresponde a una variable dentro de la formula, es por ello que cada 3 posiciones consideramos una clausula, de esta forma leemos una formula 3 sat de la siguiente manera:
+Las fórmulas 3SAT serán implementadas como un Vector, en el cual cada posición corresponde a una variable dentro de la fórmula, es por ello que cada 3 posiciones consideramos una cláusula, de esta forma leemos una fórmula 3SAT de la siguiente manera:
 
 \begin{lstlisting}
   pub struct Constructor_3sat {
@@ -199,9 +199,9 @@ impl Constructor_3sat {
 
 \end{lstlisting}
 
-De esta manera es que una vez que conseguimos leer la formula, nos podemos enfocar en lo que corresponde a la heuristica.
+De esta manera es que una vez que conseguimos leer la fórmula, nos podemos enfocar en lo que corresponde a la heurística.
 
-Para ello la heuristica fue modelada en distintas funciones a través de una estructura, para ello primero tomaremos en cuenta el comportamiento de las almas. Como sabemos cada alma está compuesta por una solución y un karma, por ello es que tendremos la siguiente estructura:
+Para ello la heurística fue modelada en distintas funciones a través de una estructura, para ello primero tomaremos en cuenta el comportamiento de las almas. Como sabemos cada alma está compuesta por una solución y un karma, por ello es que tendremos la siguiente estructura:
 
 \begin{lstlisting}
   #[derive(Clone, Debug)]
@@ -219,7 +219,7 @@ pub struct Souls {
 }
 \end{lstlisting}
 
-Donde ademas de estos datos, cada solucion está representada como un Vector que simboliza las variables y sus respectivas asignaciones de valor de verdad. así como la información del karma y la edad maxima del algoritmo.
+Donde además de estos datos, cada solución está representada como un Vector que simboliza las variables y sus respectivas asignaciones de valor de verdad. Así como la información del karma y la edad máxima del algoritmo.
 
 \begin{lstlisting}
   pub fn aleatorizar_solucion(&mut self) {
@@ -229,9 +229,9 @@ Donde ademas de estos datos, cada solucion está representada como un Vector que
   }
 \end{lstlisting}
 
-Las funciones de interes para nosotros se dividen en las siguientes, donde aleatorizar\_solucion nos permite generar soluciones nuevas de manera aleatoria para de esta manera generar un punto en el espacio de busqueda.
+Las funciones de interés para nosotros se dividen en las siguientes, donde aleatorizar\_solucion nos permite generar soluciones nuevas de manera aleatoria para de esta manera generar un punto en el espacio de búsqueda.
 
-Por otro lado, la influencia de un individuo la pensamos en primera instancia como dicta el articulo, buscando seguir a la otra soluciónm, simplemente intercambiando aquellos valores en los que difieran. El articulo menciona que para personas que se encuentren debajo del 75\% de la edad maxima entonces deben de ser seguir al guru sin dudarlo, mientras que entre mayor sea la persona, mayores serán sus dudas, verificando antes que el karma mejore.
+Por otro lado, la influencia de un individuo la pensamos en primera instancia como dicta el artículo, buscando seguir a la otra solución, simplemente intercambiando aquellos valores en los que difieran. El artículo menciona que para personas que se encuentren debajo del 75\% de la edad máxima entonces deben de ser seguir al gurú sin dudarlo, mientras que entre mayor sea la persona, mayores serán sus dudas, verificando antes que el karma mejore.
 
 \begin{lstlisting}
   
@@ -260,7 +260,7 @@ Por otro lado, la influencia de un individuo la pensamos en primera instancia co
 
 \end{lstlisting}
 
-De esta forma, la siguiente función de interes que nos interesa que sea capaz de realizar un alma es pensar en ser autodidacta, para ello, una persona autodidacta aleatoriamente cambiara el valor de una de las literales de su solución, por ello seguiremos la misma idea que con las influencias, revisa si el karma mejora entonces dejamos el cambio, si el karma no mejora, pero estamos en una edad aceptable entonces seguimos conservando el cambio, en otro caso lo removemos.
+De esta forma, la siguiente función de interés que nos interesa que sea capaz de realizar un alma es pensar en ser autodidacta, para ello, una persona autodidacta aleatoriamente cambiará el valor de una de las literales de su solución, por ello seguiremos la misma idea que con las influencias, revisa si el karma mejora entonces dejamos el cambio, si el karma no mejora, pero estamos en una edad aceptable entonces seguimos conservando el cambio, en otro caso lo removemos.
 
 \begin{lstlisting}
   pub fn autodidacta(&mut self, anio: f64) {
@@ -275,7 +275,7 @@ De esta forma, la siguiente función de interes que nos interesa que sea capaz d
     }
 \end{lstlisting}
 
-La función de costo es una implementación del modelo propuesto anteriormente, buscamos calcular las clausulas que no sean positivas, para posteriormente calcular las variables positivas y regresar el modelo como el resultado del calculo del fitness.
+La función de costo es una implementación del modelo propuesto anteriormente, buscamos calcular las cláusulas que no sean positivas, para posteriormente calcular las variables positivas y regresar el modelo como el resultado del cálculo del fitness.
 
 \begin{lstlisting}
   pub fn fitness(&self) -> f64 {
@@ -300,7 +300,7 @@ La función de costo es una implementación del modelo propuesto anteriormente, 
                 positivas + 1
             } else {
                 positivas
-            }
+            };
         }
 
         let castigo_clausula = (self.n_var as f64).powi(2);
@@ -326,7 +326,7 @@ La función de costo es una implementación del modelo propuesto anteriormente, 
 
 De esta manera completamos el desarrollo de el archivo \textit{souls} correspondiente al comportamiento que debe de tener un alma dentro de la implementación.
 
-A partir de esto es que desarrollamos el algoritmo como tal de RA, el cual inicialmente consiste de las siguientes estructuras, donde Humans corresponde a todos los humanos que se encuentran presentes en nuestro algoritmo, mientras que desarrollamos la estructura de comunidad, donde cada comunidad está desarrollada por un Guru y una población de personas comunes, los cuales serán el grupo de personas que se encargan de seguir al guru al mando.
+A partir de esto es que desarrollamos el algoritmo como tal de RA, el cual inicialmente consiste de las siguientes estructuras, donde Humans corresponde a todos los humanos que se encuentran presentes en nuestro algoritmo, mientras que desarrollamos la estructura de comunidad, donde cada comunidad está desarrollada por un Gurú y una población de personas comunes, los cuales serán el grupo de personas que se encargan de seguir al gurú al mando.
 
 \begin{lstlisting}
   pub struct Humans {
@@ -341,7 +341,7 @@ pub struct Community {
 }
 \end{lstlisting}
 
-Mientras que todo el algoritmo RA va a estar basaco en una estructura, que ademas de manejar los datos cruciales que se necesitan para funcionar, como lo son la semilla, el generador de numeros aleatorios, la mejor solución, el tamaño de la formula, tiene 3 valores asociados a la estructura que son de interes para nuestra realización del algoritmo, el primero de ellos es un Vector de almas que almacena a aquellas almas que han logrado acceder al nirvana, mientras que tambien guardamos un Vector que maneje una cola de animales, el vector que corresponde a una comunidad, y los muertos.
+Mientras que todo el algoritmo RA va a estar basado en una estructura, que además de manejar los datos cruciales que se necesitan para funcionar, como lo son la semilla, el generador de números aleatorios, la mejor solución, el tamaño de la fórmula, tiene 3 valores asociados a la estructura que son de interés para nuestra realización del algoritmo, el primero de ellos es un Vector de almas que almacena a aquellas almas que han logrado acceder al nirvana, mientras que también guardamos un Vector que maneje una cola de animales, el vector que corresponde a una comunidad, y los muertos.
 
 \begin{lstlisting}
   pub struct Ra {
@@ -371,7 +371,7 @@ De esta manera es que RA será dividido en distintas funciones, primero tenemos 
     }
 \end{lstlisting}
 
-Donde podemos observar que cada ateo unicamente realiza una busqueda autodidacta y actualiza su karma de acuerdo a lo obtenido. Mientras que los gurus tienen el siguiente comportamiento:
+Donde podemos observar que cada ateo únicamente realiza una búsqueda autodidacta y actualiza su karma de acuerdo a lo obtenido. Mientras que los gurús tienen el siguiente comportamiento:
 
 \begin{lstlisting}
     fn perform_guru(&mut self, anio: f64){
@@ -386,7 +386,7 @@ Donde podemos observar que cada ateo unicamente realiza una busqueda autodidacta
     }
 \end{lstlisting}
 
-Donde observamos que cada guru se encarga de ser influenciado por el mejor guru entre nuestros gurus, así como de realizar una busqueda autodidacta para finalmente actualizar su karma. Finalmente el comportamiento de las personas comunes es el siguiente:
+Donde observamos que cada gurú se encarga de ser influenciado por el mejor gurú entre nuestros gurús, así como de realizar una búsqueda autodidacta para finalmente actualizar su karma. Finalmente el comportamiento de las personas comunes es el siguiente:
 
 \begin{lstlisting}
       fn perform_commoner(&mut self, anio: f64) {
@@ -423,11 +423,11 @@ Donde observamos que cada guru se encarga de ser influenciado por el mejor guru 
     }
 \end{lstlisting}
 
-Donde para cada mientro de la comunidad, primero la persona en cuestion se influencia del guru de su comunidad, para posteriormente verse influenciado del mejor guru, finalmente se influencia del vecino más cercano, dado la naturaleza de esta operación decidí realizar la influencia usando el alma que se encuentre a un lado en las posiciones dentro del vector. \\
+Donde para cada miembro de la comunidad, primero la persona en cuestión se influencia del gurú de su comunidad, para posteriormente verse influenciado del mejor gurú, finalmente se influencia del vecino más cercano, dado la naturaleza de esta operación decidí realizar la influencia usando el alma que se encuentre a un lado en las posiciones dentro del vector. \\
 
-Siguiendo esto es que finalmente se actualiza el guru de la comunidad en caso de ser necesario, debido a que al no actualizarlo después de cada iteración podrías estar siguiendo a un guru que de hecho no es el mejor karma de la comunidad. \\
+Siguiendo esto es que finalmente se actualiza el gurú de la comunidad en caso de ser necesario, debido a que al no actualizarlo después de cada iteración podrías estar siguiendo a un gurú que de hecho no es el mejor karma de la comunidad. \\
 
-Posteriormente es que hablamos sobre el concepto de muerte, por ello es que se ha realizado una posibilidad de muerte dentro de nuestro algoritmo, de tal manera que cada año se intente matar a alguno de los individuos de la población, con una mayor probabilidad en los gurus y en las personas comunes. Finalizando con una pequeña probabilidad para los ateos. \\ 
+Posteriormente es que hablamos sobre el concepto de muerte, por ello es que se ha realizado una posibilidad de muerte dentro de nuestro algoritmo, de tal manera que cada año se intente matar a alguno de los individuos de la población, con una mayor probabilidad en los gurús y en las personas comunes. Finalizando con una pequeña probabilidad para los ateos. \\ 
 
 \begin{lstlisting}
     fn random_death(&mut self, poblacion: &mut Humans) {
@@ -466,7 +466,7 @@ Posteriormente es que hablamos sobre el concepto de muerte, por ello es que se h
 
 \end{lstlisting}
 
-Siendo de esta manera que la probabilidad de muerte de una persona por año es del 50\%. De esta manera es que ocurre el comportamiento general de RA. por lo que ahora tendríamos que revisar como generar aquello con lo que se trabajará, por ello es que se creo la función generar\_souls, función la cual se encarga de generar un vector de souls donde sus soluciones sean aleatorias, generando distintos puntos en el espacio:
+Siendo de esta manera que la probabilidad de muerte de una persona por año es del 50\%. De esta manera es que ocurre el comportamiento general de RA. por lo que ahora tendríamos que revisar como generar aquello con lo que se trabajará, por ello es que se creó la función generar\_souls, función la cual se encarga de generar un vector de souls donde sus soluciones sean aleatorias, generando distintos puntos en el espacio:
 
 \begin{lstlisting}
     fn generar_souls(&mut self, souls_size : usize, max_life_time: f64) -> Vec<Souls>{
@@ -484,7 +484,7 @@ Siendo de esta manera que la probabilidad de muerte de una persona por año es d
     }
 \end{lstlisting}
 
-Igualmente debemos ser capaces de dividir estos valores dentro de la población, para asignar a cada alma su comportamiento está generación, de eso se encarga la función generar\_población, la cual realiza lo siguiente:
+Igualmente debemos ser capaces de dividir estos valores dentro de la población, para asignar a cada alma su comportamiento esta generación, de eso se encarga la función generar\_población, la cual realiza lo siguiente:
 
 \begin{lstlisting}
       fn generar_poblacion(&mut self, communities_size: usize, mut souls: Vec<Souls>) -> Humans {
@@ -548,13 +548,13 @@ Igualmente debemos ser capaces de dividir estos valores dentro de la población,
     }
 \end{lstlisting}
 
-Donde notamos que la función se encarga de limpiar la comunidad, para despues realizar la asignación de cada uno de los gurus, dado que el vector ingresado se encuentra ordenado, se toman los primeros valores del vector para generar los gurus. Para posteriormente aleatorizar el vector y de esta manera generar las personas que serán ateas.
+Donde notamos que la función se encarga de limpiar la comunidad, para después realizar la asignación de cada uno de los gurús, dado que el vector ingresado se encuentra ordenado, se toman los primeros valores del vector para generar los gurús. Para posteriormente aleatorizar el vector y de esta manera generar las personas que serán ateas.
 
 Para generar las personas que serían ateas es necesario un valor que sea significativo de acuerdo al número de personas con las que cuente el algoritmo, debido a que si la población de ateos es muy pequeña no representan un impacto significativo entre la población es que se debe de elegir una población que sea un sector representativo de la población general.
 
 De la misma manera si se generan demasiados ateos, la población tiende a explotar demasiado de manera aleatoria. Por ello es que se decidió tomar un valor aleatorio entre un rango de $\frac{1}{8}$ y $\frac{1}{4}$ de la población total. Posteriormente las personas restantes son repartidas entre las comunidades como miembros de una comunidad.
 
-De esta manera es que se generar las poblaciones, las cuales una vez terminada cada iteración son recolectadas las almas a través de la siguiente función:
+De esta manera es que se generan las poblaciones, las cuales una vez terminada cada iteración son recolectadas las almas a través de la siguiente función:
 
 \begin{lstlisting}
       fn recolectar_almas(&mut self, mut poblacion: Humans) -> Vec<Souls> {
@@ -591,7 +591,7 @@ Esto nos deja con dos funcionalidades que hacen falta considerar, la primera de 
     }
 \end{lstlisting}
 
-Finalmente el articulo menciona que una vez se hayan estancado los resultados debido a que nos encontramos en un minimo local, debemos sacudir el alma de las personas para que se dirigan al lado contrario del espacio de busqueda, por ello es que una vez que detectamos un estancamiento de 20 resultados similares, a la mitad de las almas se les modificará la solución provocando así que sea contraria a su solución original, esperando de esta manera generar nuevos resultados y sacudir el espacio de busqueda.
+Finalmente el artículo menciona que una vez se hayan estancado los resultados debido a que nos encontramos en un mínimo local, debemos sacudir el alma de las personas para que se dirijan al lado contrario del espacio de búsqueda, por ello es que una vez que detectamos un estancamiento de 20 resultados similares, a la mitad de las almas se les modificará la solución provocando así que sea contraria a su solución original, esperando de esta manera generar nuevos resultados y sacudir el espacio de búsqueda.
 
 \begin{lstlisting}
     fn gestionar_estancamiento(&mut self, souls: &mut Vec<Souls>) {
@@ -617,13 +617,13 @@ Finalmente el articulo menciona que una vez se hayan estancado los resultados de
     }
 \end{lstlisting}
 
-De esta manera nos quedamos con que para ejecutar RA basta con juntar todas estas funciones en un único componente que se encargue de generar las almas, actualizar al mejor guru e iterar por generaciones, donde cada generación se encargará de liberar los animales, ordenar por karma, generar las poblaciones, ejecutar las generaciones usando las funciones de performances definidas anteriormente, recolectar las almas para el vector de almas, actualizar el mejor guru a través de las nuevas almas. \\
+De esta manera nos quedamos con que para ejecutar RA basta con juntar todas estas funciones en un único componente que se encargue de generar las almas, actualizar al mejor gurú e iterar por generaciones, donde cada generación se encargará de liberar los animales, ordenar por karma, generar las poblaciones, ejecutar las generaciones usando las funciones de performances definidas anteriormente, recolectar las almas para el vector de almas, actualizar el mejor gurú a través de las nuevas almas. \\
 
-Posteriormente como nirvana serán tomados aquellos resultados que hayan llegado a satisfacibilidad en esa iteración, debido a que para llegar a ese momento a satisfacibilidad debieron ser capaces de minimizar lo más posible su función de costo. Si los mantenemos mucho tiempo en la población podrían sesgar los resultados haciendo que todos se dirigan a la misma solución, cosa que no buscamos. \\
+Posteriormente como nirvana serán tomados aquellos resultados que hayan llegado a satisfacibilidad en esa iteración, debido a que para llegar a ese momento a satisfacibilidad debieron ser capaces de minimizar lo más posible su función de costo. Si los mantenemos mucho tiempo en la población podrían sesgar los resultados haciendo que todos se dirijan a la misma solución, cosa que no buscamos. \\
 
-Por ello es que se opto por tomarlos una vez que seas satisfacibles, debido a que de esta manera podemos aplicar un barrido que busque disminuir las variables positivas esperando mejorar la función de costo. \\
+Por ello es que se optó por tomarlos una vez que seas satisfacibles, debido a que de esta manera podemos aplicar un barrido que busque disminuir las variables positivas esperando mejorar la función de costo. \\
 
-Una vez se toman las almas que llegan al nirvana, también se toman aquellas que tienen el peor karma, para con ello el 10\% de las almas sean castigadas convirtiendose en animales. Una vez realizado esto se procederá a gestionar si ha ocurrido un estancamiento y si no es así entonces se procede con la siguiente generación creando nuevas almas debido a los castigados. \\ 
+Una vez se toman las almas que llegan al nirvana, también se toman aquellas que tienen el peor karma, para con ello el 10\% de las almas sean castigadas convirtiéndose en animales. Una vez realizado esto se procederá a gestionar si ha ocurrido un estancamiento y si no es así entonces se procede con la siguiente generación creando nuevas almas debido a los castigados. \\ 
 
 Una vez terminada la iteración por generación es que se hace barrido a aquellas almas que han alcanzado el nirvana y a se genera el formato de la mejor solución para escribir el archivo resultante. \\
 
@@ -706,14 +706,14 @@ pub fn iniciar(&mut self, n: usize, max_life_time: usize, souls_size: usize, com
 
 \section{Resultados}
 
-La heuristica fue probada para distintos casos de funcionamiento, el primero de ellos fue el archivo \textit{prueba.txt} presente en la implementación del programa, para realizar estas pruebas se siguió una configuración basada en 300 generaciones, 150 es el tiempo maximo de vida, 500 almas para 25 comunidades.
+La heurística fue probada para distintos casos de funcionamiento, el primero de ellos fue el archivo \textit{prueba.txt} presente en la implementación del programa, para realizar estas pruebas se siguió una configuración basada en 300 generaciones, 150 es el tiempo máximo de vida, 500 almas para 25 comunidades.
 
 De esta manera el resultado que he obtenido es [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] correspondiente al fitness $0.23529411764705882$. Resultado el cual corresponde a la siguiente gráfica:
 
 \begin{figure}[h!]
   \centering
   \includegraphics[width=0.7\textwidth]{RA_3.png}
-  \caption{Evaluación de la formula en prueba.txt.}
+  \caption{Evaluación de la fórmula en prueba.txt.}
 \end{figure}
 
 Pero este no ha sido el único resultado encontrado, por ello es que es posible obtener: [0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0] correspondiente al fitness $0.3137254901960784$. Resultado el cual corresponde a la siguiente gráfica:
@@ -721,29 +721,29 @@ Pero este no ha sido el único resultado encontrado, por ello es que es posible 
 \begin{figure}[h!]
   \centering
   \includegraphics[width=0.7\textwidth]{RA_4.png}
-  \caption{Evaluación de la formula en prueba.txt.}
+  \caption{Evaluación de la fórmula en prueba.txt.}
 \end{figure}
 
-Lo que nos indica que podemos optimizar los valores, pero al encontrar facilmente los resultados, es que he obtado por buscar en una base de problemas % Base de problemas
+Lo que nos indica que podemos optimizar los valores, pero al encontrar fácilmente los resultados, es que he optado por buscar en una base de problemas % Base de problemas
 3SAT, donde al probar el problema \textit{uf50-01.cnf} es el primero que hemos analizado y consiguiendo el siguiente resultado [0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0] donde el fitness corresponde a $0.37254901960784315$, De esta manera siendo está la gráfica generada:
 
 \begin{figure}[h!]
   \centering
   \includegraphics[width=0.7\textwidth]{RA_5.png}
-  \caption{Evaluación de la formula en uf50-01.cnf.}
+  \caption{Evaluación de la fórmula en uf50-01.cnf.}
 \end{figure}
 
-Cuando subimos la dificultad de los problemas a uno con más clausulas y con más variables para asignar el valor es que nos encontramos con el inconveniente que ha ido presentandose en los distintos analisis, podemos ver que para \textit{uf100-01.cnf} de tal manera que obtenemos el resultado [0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1] correspondiente al fitness $101.43564356435644$.
+Cuando subimos la dificultad de los problemas a uno con más cláusulas y con más variables para asignar el valor es que nos encontramos con el inconveniente que ha ido presentándose en los distintos análisis, podemos ver que para \textit{uf100-01.cnf} de tal manera que obtenemos el resultado [0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1] correspondiente al fitness $101.43564356435644$.
 
 \begin{figure}[h!]
   \centering
   \includegraphics[width=0.7\textwidth]{RA_6.png}
-  \caption{Evaluación de la formula en uf100-01.cnf.}
+  \caption{Evaluación de la fórmula en uf100-01.cnf.}
 \end{figure}
 
-Donde observamos que cada uno de los valores aunque siguen una minimización proyectiva, sigue dando saltos entre el fitness de un lado a otro sin poder llegar a satisfacibilidad, por lo que entre mayor sean los valores, más le cuesta a la heuristica llegar a satisfacibilidad. debido a que la manera en la que trabaja es buscando soluciones y copiando las mejores soluciones buscando llegar a esa, haciendo que entre mayor sea el espacio de busqueda, más simple sea quedarse estancado sin llegar a ser satisfacible.
+Donde observamos que cada uno de los valores aunque siguen una minimización proyectiva, sigue dando saltos entre el fitness de un lado a otro sin poder llegar a satisfacibilidad, por lo que entre mayor sean los valores, más le cuesta a la heurística llegar a satisfacibilidad. debido a que la manera en la que trabaja es buscando soluciones y copiando las mejores soluciones buscando llegar a esa, haciendo que entre mayor sea el espacio de búsqueda, más simple sea quedarse estancado sin llegar a ser satisfacible.
 
-Por ello es que he optado por meter dos variantes, esto nos indica que el algoritmo no está explorando lo suficiente, debido a que no llega a satisfacibilidad, por lo cual en lugar de buscar que nuestro individuo copie a edad temprana y deje de seguir a nuestro guru cuando envejezca, buscamos que a edad temprana sea rebelde y no busque seguir al guru, si no que busque explorar sus propias opciones, por ello es que de manera aleatoria se ha optado por lo siguiente:
+Por ello es que he optado por meter dos variantes, esto nos indica que el algoritmo no está explorando lo suficiente, debido a que no llega a satisfacibilidad, por lo cual en lugar de buscar que nuestro individuo copie a edad temprana y deje de seguir a nuestro gurú cuando envejezca, buscamos que a edad temprana sea rebelde y no busque seguir al gurú, sino que busque explorar sus propias opciones, por ello es que de manera aleatoria se ha optado por lo siguiente:
 
 \begin{lstlisting}
     pub fn influenciar(&mut self, guia: Souls, anio: f64) {
@@ -770,7 +770,7 @@ Por ello es que he optado por meter dos variantes, esto nos indica que el algori
     }
 \end{lstlisting}
 
-Donde a menor edad es que buscamos que sea capaz de elegir opciones que unicamente lo ayuden a mejorar y si no lo ayudan no elegir seguir al guru, mientras que para los procesos autodidacta buscamos restringir el espacio de busqueda de tal forma que la literal a asignar nuevo valor es tomada de aquellas literales que se encuentran en una clausula negativa y no en todo el espacio de busqueda.
+Donde a menor edad es que buscamos que sea capaz de elegir opciones que únicamente lo ayuden a mejorar y si no lo ayudan no elegir seguir al gurú, mientras que para los procesos autodidacta buscamos restringir el espacio de búsqueda de tal forma que la literal a asignar nuevo valor es tomada de aquellas literales que se encuentran en una cláusula negativa y no en todo el espacio de búsqueda.
 
 De la misma manera una vez que hemos llegado a satisfacibilidad buscamos apagar aquellas variables que se encuentran prendidas de manera aleatoria:
 
@@ -825,40 +825,40 @@ De la misma manera una vez que hemos llegado a satisfacibilidad buscamos apagar 
     }
 \end{lstlisting}
 
-Lo que nos ayuda generando los siguientes resultados para problemas más complejos, que no podía encontrar la heuristica explorando todo el espacio de busqueda. Donde la siguiente solución [0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1] nos genera el siguiente fitness $0.46534653465346537$ para el problema en \textit{uf100.cnf}
+Lo que nos ayuda generando los siguientes resultados para problemas más complejos, que no podía encontrar la heurística explorando todo el espacio de búsqueda. Donde la siguiente solución [0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1] nos genera el siguiente fitness $0.46534653465346537$ para el problema en \textit{uf100.cnf}
 
 \begin{figure}[h!]
   \centering
   \includegraphics[width=0.7\textwidth]{RA_7.png}
-  \caption{Evaluación de la formula en uf100-01.cnf con los nuevos valores semilla 100.}
+  \caption{Evaluación de la fórmula en uf100-01.cnf con los nuevos valores semilla 100.}
 \end{figure}
 
-Finalmente notando como ha cambiado ligeramente el comportamiento de los valores, pero sigue manteniendo la aleatoriedad de la heuristica, debido a que un cambio en nuestra asignación puede empeorar o mejorar enormemente la función de costo debido a que puedes perder facilmente la satisfacibilidad de nuestra formula.
+Finalmente notando como ha cambiado ligeramente el comportamiento de los valores, pero sigue manteniendo la aleatoriedad de la heurística, debido a que un cambio en nuestra asignación puede empeorar o mejorar enormemente la función de costo debido a que puedes perder fácilmente la satisfacibilidad de nuestra fórmula.
 
 Teniendo para la semilla 615 el siguiente fitness $0.4129353233830846$ con la siguiente solución [0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0] para el problema \textit{uf200-01.cnf}
 
 \begin{figure}[h!]
   \centering
   \includegraphics[width=0.7\textwidth]{RA_8.png}
-  \caption{Evaluación de la formula en uf200-01.cnf con los nuevos valores semilla 615.}
+  \caption{Evaluación de la fórmula en uf200-01.cnf con los nuevos valores semilla 615.}
 \end{figure}
 
 
 \section{Conclusión y Trabajos Futuros}
 
-De esta manera podemos concluir que se ha llegado a optimizar algunas formulas de 3SAT dado a que si se han encontrado asignaciones que satisfagan las formulas obtenidas con distintos valores de asignación, pero aún así no se puede determinar que se hayan encontradon los mejores resultados del problema. \\
+De esta manera podemos concluir que se ha llegado a optimizar algunas fórmulas de 3SAT dado a que si se han encontrado asignaciones que satisfagan las fórmulas obtenidas con distintos valores de asignación, pero aún así no se puede determinar que se hayan encontrado los mejores resultados del problema. \\
 
-De este trabajo podemos concluir tres cosas distintas, la primera de ellas es que nos encontramos con que el problema de minimización de variables positivas 3SAT es un problema que aumenta facilmente la dificultad del problema si encontrar la satisfacibilidaid de la formula ya es un problema complicado en sí, debido a que para poder dar con la satisfacibilidad se convirtió en un problema para mi implementación en problemas donde la dificultad de encontrar la satisfacibilidad era mayor. \\
+De este trabajo podemos concluir tres cosas distintas, la primera de ellas es que nos encontramos con que el problema de minimización de variables positivas 3SAT es un problema que aumenta fácilmente la dificultad del problema si encontrar la satisfacibilidad de la fórmula ya es un problema complicado en sí, debido a que para poder dar con la satisfacibilidad se convirtió en un problema para mi implementación en problemas donde la dificultad de encontrar la satisfacibilidad era mayor. \\
 
-En segunda instancia podemos encontrarnos que la heuristica sale a relucir de una mejor manera para problemas que sean de decibilidad antes que problemas de optimización, debido a que el concepto de nirvana para extraer un alma de la ejecución del algoritmo, llega a cuestionarse. ¿Qué entiendes como iluminación?. Si la iluminación son aquellos individuos que cuenten con un mejor karma.¿En qué momento consideras un buen karma?. \\
+En segunda instancia podemos encontrarnos que la heurística sale a relucir de una mejor manera para problemas que sean de decibilidad antes que problemas de optimización, debido a que el concepto de nirvana para extraer un alma de la ejecución del algoritmo, llega a cuestionarse. ¿Qué entiendes como iluminación?. Si la iluminación son aquellos individuos que cuenten con un mejor karma. ¿En qué momento consideras un buen karma?. \\
 
-En problemas de optimización como lo es Minimun Ones 3SAT, la dificultad de decir que un alma ha alcanzado el nirvana provoca tener que considerar un punto sobre el cual tomes como nirvana, dado que en los problemas de optimización no puedes determinar si has alcanzado el valor optimo entonces pierde el sentido poder concluir que has llegado al nirvana. \\
+En problemas de optimización como lo es Minimum Ones 3SAT, la dificultad de decir que un alma ha alcanzado el nirvana provoca tener que considerar un punto sobre el cual tomes como nirvana, dado que en los problemas de optimización no puedes determinar si has alcanzado el valor óptimo entonces pierde el sentido poder concluir que has llegado al nirvana. \\
 
-Por ello es que está heuristica sale a relucir en aquellos problemas que no pueden ser considerados de optimización, si no aquellos de decidibilidad, donde puedas concluir que has encontrado una respuesta correcta (En este caso satisfacible) sin que te importe si es la mejor solución. \\
+Por ello es que esta heurística sale a relucir en aquellos problemas que no pueden ser considerados de optimización, sino aquellos de decidibilidad, donde puedas concluir que has encontrado una respuesta correcta (En este caso satisfacible) sin que te importe si es la mejor solución. \\
 
-De la misma manera podemos concluir a partir de los resultados obtenidos que la heuristica pierde fuerza una vez que encuentras un espacio de busqueda lo suficientemente grande, debido a que entre mayor sea el espacio de busqueda se han alcanzado con menos frecuencia soluciones factibles. Debido a que la heuristica funciona buscando seguir siempre a la mejor hasta ese momento, se pierde la oportunidad de salir de los minimos locales, cosa que he notado que no es suficiente con ``sacudir'' nuestras soluciones para dirigirnos a otro punto del espacio. \\
+De la misma manera podemos concluir a partir de los resultados obtenidos que la heurística pierde fuerza una vez que encuentras un espacio de búsqueda lo suficientemente grande, debido a que entre mayor sea el espacio de búsqueda se han alcanzado con menos frecuencia soluciones factibles. Debido a que la heurística funciona buscando seguir siempre a la mejor hasta ese momento, se pierde la oportunidad de salir de los mínimos locales, cosa que he notado que no es suficiente con ``sacudir'' nuestras soluciones para dirigirnos a otro punto del espacio. \\
 
-La convergencia de la heuristica es demasiado rápida hacia los gurus, lo cual genera que rapidamente las almas convergan hacia una misma solución y por consiguiente un mismo minimo local. Por ello es que considero que como trabajo a futuro se encuentra buscar una manera de limitar la convergencia de las soluciones para meter una exploración más amplia y no unicamente basada en las posiciones iniciales las almas en el espacio de busqueda, si no de una aproximación que permita la exploración de una manera optima.
+La convergencia de la heurística es demasiado rápida hacia los gurús, lo cual genera que rápidamente las almas converjan hacia una misma solución y por consiguiente un mismo mínimo local. Por ello es que considero que como trabajo a futuro se encuentra buscar una manera de limitar la convergencia de las soluciones para meter una exploración más amplia y no únicamente basada en las posiciones iniciales las almas en el espacio de búsqueda, sino de una aproximación que permita la exploración de una manera óptima.
 
 \input{bibliography.tex}
 
