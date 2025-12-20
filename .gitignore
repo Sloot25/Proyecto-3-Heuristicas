@@ -1,1 +1,5 @@
 /target
+/Resultados
+/Documento/*.aux
+/Documento/*.log
+/Documento/*.out

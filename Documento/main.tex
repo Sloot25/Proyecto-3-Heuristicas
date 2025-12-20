@@ -1,0 +1,158 @@
+\input{format.tex}
+
+\author{Vidal Aguilar Diego Jesus}
+\title{Algoritmo de optimización usando el concepto de reencarnación para optimización de minimas variables positivas para formulas 3-SAT}
+\email{vidalaguilardiego@cinecias.unam.mx}
+\universidad{Universidad Nacional Autonoma de México \\ Facultad de Ciencias}
+
+\begin{document}
+\titulo
+\resumen{
+  El presente trabajo es una implementación de busqueda local del algoritmo de optimización de busqueda de pinguinos para la solución del problema k-MST. La implementación corresponde a la discretización del algoritmo de optimización de busqueda de pinguinos [1]. Manipulando la discretización para que realice una busqueda local y su respectiva implementación en Rust. 
+}
+
+
+\section{Introducción}
+
+El trabajo actual consiste en la implementación del algoritmo de optimización que se basa en el concepto de reencarnación (RA) para aproximar la solución del problema de minimizar las variables positivas en fórmulas 3SAT. \\
+
+A partir de este trabajo se modela el problema de minimizar las variables positivas de cualquier fórmula 3SAT proporcionada bajo la condición que la fórmula debe ser satisfacible para considerarse válida. Este modelo se realiza para buscar convertir este problema en uno que pueda ser manejado por RA. \\
+
+Al igual que se realiza la implementación respectiva del problema con algunos ejemplos tomados de la base de datos % Fuente de la base de datos
+y el generador de problemas 3SAT propuesto, para posteriormente poder analizar los resultados obtenidos y realizar las modificaciones pertinentes para llegar a una conclusión sobre RA y el módelo dado.
+
+\section{Problema a Resolver}
+
+Como bien sabemos, el problema 3SAT es un caso especial del problema de satisfacibilidad % Fuente del prooblema de Satisfacibilidad
+donde todas las formulas se encuentran en una forma especial.\\
+
+Una literal es una variable booleana o una variable booleana negada, tal como lo son $x$ o $\neg x$. Una clausula son varias literales conectadas con $\lor s$, tal como lo es $(x_1 \lor \neg x_2 \lor \neg x_3 \lor x_4)$. Una formula booleana que se encuentra en forma normal conjuntiva es llamada $cnf-formula$ y está comprende varias clausulas conectadas con $\land s$ como en:
+
+\begin{center}
+  $(x_1 \lor \neg x_2 \lor \neg x_3 \lor x_4) \land (x_3 \lor \neg x_5 \lor x_6) \land (x_3 \lor \neg x_6)$ 
+\end{center}
+
+De esta manera una $3cnf-formula$ es aquella donde todas las clausulas tienen tres literales, tal como en:
+
+\begin{center}
+  $(x_1 \lor \neg x_2 \lor \neg x_3) \land (x_3 \lor \neg x_5 \lor x_6) \land (x_3 \lor \neg x_6 \lor x_4) \land (x_4 \lor x_5 \lor x_6)$
+\end{center}
+
+A partir de esto, es que definimos al problema $3SAT = \{ \langle \phi \rangle | \phi $ es una formula satisfacible $\}$. Si una asignación de las literales satisface una $cnf-formula$ cada clausula debería contener al menos una literal que evalue a 1. \\
+
+Como sabemos, el problema $3SAT$ es un problema $NP$ % Fuente del Sipser.
+es a partir de encontrar las asignaciones de satisfacibilidad que podemos plantear la pregunta: ¿Está es la única asignación que hace satisfacible la formula? ¿La asignación tiene el minimo número de variables positivas posibles?. \\
+
+Por lo que el problema a resolver de este trabajo consiste en buscar optimizar lo más posible las asignaciones satisfacibles de una formula en forma 3SAT, problema que conocemos como Minimun Ones 3SAT, que como sabemos son NP-Hard % Fuente del problema.
+
+\section{Desarrollo}
+
+\subsection{Heuristica}
+
+Para este problema se hizo uso de la heurística de optimización basada en el concepto de reencarnación (RA), la cual busca emplear el concepto de reencarnación a través de la simulación de poblaciones que busquen generar buen Karma hasta aproximarse al Nirvana. \\
+
+RA utiliza las técnicas de local y busqueda basada en población para cubrir la exploración en el espacio de busqueda. La heurística se basa en generar una población se divida en distintos grupos de personas:
+
+\begin{itemize}
+\item \textbf{Gurus}: Los gurus son las almas que tienen un mejor karma, estos son los encargados de guiar a los seguidores de su comunidad hacía la iluminación, entendiendo la iluminación como un mejor karma.
+\item \textbf{Gente Común}: Las personas comunes son aquellos que siguen a un Guru buscando encontrar la iluminación, los entendemos como aquellos individuos alumnos de un Guru que a través de sus enseñanzas buscan mejorar.
+\item \textbf{Ateos:} Los ateos son las personas que no siguen a nadie, aquellos que hacen la busqueda de mejorar el karma por su propia cuenta.
+\item \textbf{Nirvana:} El nirvana son los iluminados, aquellos que han mejorado lo más posible su karma y no pueden mejorar más.
+\item \textbf{Animales:} Aquellos que han tenido un mal karma en vidas pasadas se encuentran con convertirse en animales que no realizaran ninguna acción hasta poder reencarnar como persona después de pagar la penitencia.
+\end{itemize}
+
+De esta forma se generá una una población de almas, donde las almas representan la información del karma de un individuo así como la situación detrás de esa karma generada, es decir, la solución que nos ha llevado a conseguir esa karma. Estas almas serán repartidas dentro de los distintos conjuntos. \\
+
+Una vez que se han asignado aquellas almas que serán humanos, estos se dividirán en 3 conjuntos, donde el primero de ellos es el conjunto de los Gurus, donde cada uno de los gurus será el guia de una comunidad, de esta manera el tamaño de los gurus debe ser igual al tamaño de las comunidades. \\
+
+Para que un alma pueda fungir como guru debe de declararse como el máximo exponente de su comunidad, es decir, el alma con el mejor karma dentro de la comunidad. De la misma manera debe de cumplirse que el numero de gurus debe de ser menos que el numero de humanos. Es por ello que el algoritmo debe de mantener un rastreo de los gurus de cada comunidad, para que pueda haber este acercamiento a los gurus. Pero también dentro de los guru se debe de seguir al mejor guru de todas las comunidades. \\
+
+De esta forma, tenemos otro grupo de personas, el cual corresponderá a la gente común, los cuales seran alumnos de los gurus y cada uno será el encargado de seguir al guru de su comunidad. Finalmente con el resto de individuos tendremos Ateos, los cuales buscan su propio aprendizaje. \\
+
+Cada persona tiene un karma, el cual es generado mientras se encuentre con vida (ya sea bueno o malo), por lo que cada persona debe de contar con un máximo tiempo de vida, para agregar aleatoriedad a nuestro algoritmo, una persona puede morir en cualquier momento de su vida. \\
+
+La busqueda del algoritmo, se basa en que cada comunidad se vea influenciada por los distintos miembros de su comunidad, dentro de cada comunidad la gente común se verá influenciada por los gurus respectivos de la comunidad, también se verán influenciados por su vecino y el mejor guru de todos. Mientras que cada guru se encuentra influenciado por el mejor guru y su autoestudio buscando mejorar. Mientras que los ateos solamente realizan autoestudio. \\
+
+Una vez que la población de la generación ha muerto, se recolectan las almas para ser juzgadas de acuerdo al karma obtenido en su anterior vida, las almas con mejor karma renacerán como gurus, mientras que las almas promedio se convertirán en gente común (Considerando también la separación de los ateos). Finalmente las almas con el peor karma se convierten en animales, los cuales no podrán reencarnar como personas hasta que su castigo termine. \\
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{RA_1.png}
+  \caption{Influencia dentro de una comunidad. Cada miembro de la comunidad influye en su vecino y el guru influye en todos}
+\end{figure}
+
+En la figura 1 podemos observar como es que ocurre la influencia dentro de una comunidad, donde el Guru es aquel que influye centro de todos guiando a los individuos de su comunidad hacia un mejor karma. Mientras que observamos que una población se comparte de la siguiente manera:
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.7\textwidth]{RA_2.png}
+  \caption{Influencia dentro de una población. Cada miembro de la comunidad influye en su vecino y el guru influye en todos. Mientras que el mejor guru influye en todas las comunidades.}
+\end{figure}
+
+De esta forma es que entendemos la influencia como la aproximación a la solución del alma que nos está influenciando, dando de esta forma que buscamos que el alma de los individuos se asemeje a la solución de nuestros gurus y la solución de los gurus a la solución del mejor guru.
+
+\subsection{Modelo}
+
+Para modelar el problema en particular, buscamos entender el problema como un problema de optimización sobre el cual se busque minimizar la variable dada. Dado que para resolver el problema de minimización lo primero que debemos de encontrarnos es tener una asignación que sea satisfacible. Al realizar la función de costo es el primer parametro que buscamos considerar.
+
+Una vez que hemos encontrado una asignación que genere satisfacibilidad, es que buscamos optimizar disminuyendo el numero de variables positivas de tal manera que no pierda satisfacibilidad y logré disminuir las variables positivas.
+
+Por eso para el problema de Minización de Variables Positivas para formulas 3SAT buscamos que las literales correspondientes a la formula se conviertan en un arreglo sobre el cual trabajaremos la asignación de variables. De esta forma para revisar que la formula sea satisfacible con la asignación dada basta con revisar el número de clausulas que se encuentran sin ser verdad.
+
+Sabemos que a partir de una clausula que no se evalue a verdadero entonces la formula deja de ser satisfacible, en particular decir si es o no es no nos proporciona nada de información, por lo que buscaremos será calcular el numero de clausulas que quedan sin satisfacer de acuerdo a las clausulas totales de la formula:
+
+\begin{center}
+  $Clausulas_{restantes} = Clausulas_{totales} - Clausulas_{positivas}$. 
+\end{center}
+
+Siendo este el indicador que tomaremos para satisfacibilidad, notemos que este numero se hace 0 cuando la formula es satisfacible. Por ello es que necesitamos otro parametro a considerar, dicho parametro está dado por el numero de variables que se encuentran positivas, a mayor numero de variables positivas, mayor será el costo:
+
+\begin{center}
+  $Costo = Clausulas_{restantes} + Variables_{positivas}$. 
+\end{center}
+
+Esto nos genera problemas, debido a que las situaciones donde el número de clausulas sea similar al número de variables entonces la función de costo nos llevará por lugares que no queremos, dado que encontrar la satisfacibilidad es lo primordial, es que buscamos generar mayor peso a las clausulas, esto se genero de la siguiente manera:
+
+\begin{center}
+  $Costo = Clausulas_{restantes} \times Variables_{totales}^2 +  Variables_{positivas}$.
+\end{center}
+
+Dado que esto nos genera valores muy altos y queremos remarcar el momento en el que nuestras asignaciones se vuelven satisfacibles, normalizaremos esta función de costo considerando que la peor situación para la optimización es que tengamos una asignación satisfacible en la cual todas las variables sean positivas. Siendo está la función de costo utilizada:
+
+\begin{center}
+  $Costo = \frac{Clausulas_{restantes} \times Variables_{totales}^2 +  Variables_{positivas}}{Variables_{totales}}$.
+\end{center}
+
+\subsection{Implementación}
+
+La implementación del proyecto se realizo usando Rust como lenguaje de programación, para el cual lo primero de lo que nos encargamos fue de definir un formato para la lectura de las formulas 3SAT. Por ello el formato se basa en 
+
+\section{Resultados}
+
+Para la heuristica se han realizado un par de pruebas que nos demuestran la eficacia de la misma, probando en primera instancia con 1000 pinguinos, 50 grupos, 50 niveles y 5 clavados, donde para la mejor solución obtenida usando estos valores para la $k$ de 40 corresponde a: $0.020172468118837713$ con la semilla 69.
+
+Posteriormente se ha intentado usando esta configuración para la configuración correspondiente a k igual a 150, donde le mejor resultado obtenido está dado por $0.15776678331840607$ para semilla 52. Lo cual después probando me di cuenta que esta solución no es la mejor alcanzable, si no que la heuristica no llega a profundizaar correctamente en los resultados debido a que los niveles son demasiado pequeños.
+
+Aumentar los niveles con la configuración actual no resultaba beneficioso debido a que los tiempos que toma dcon la configuración actual aumentar los niveles resulta perjudicial en los tiempos que toma a cada semilla ser procesada, este aumento de los niveles no fue una opción, por lo que se opto por bajan los pinguinos, aumentar los grupos para mayor exploración y subir el numero de niveles.
+
+De tal manera que tenemos 300 pinguinos, 100 grupos y 100 niveles, pero esta configuración tarda mucho todavia y los resultados no varian demasiado, es por ello que la configuración por la que finalmente se opto fue opor 120 pinguinos, con 20 grupos, 240 iteraciones y 5 clavados obtenemos el siguiente resultado $0.013484717846826592$.
+
+Finalmente es que al hacer el mismo testeo con 240 niveles nos entrega el siguiente resultado $0.05784226550559608$ este resultado es optimo, pero vemos que al momento de realizar el barrido, realizamos muchos cambios, es decir, estamos aun lejos del minimo local, por lo que para acercarlo lo que debo realizar es aumentar el tamaño de los niveles a 300 para acercar los resultados aún más al minimo local, dando que de esta manera quedamos de la siguiente manera: $0.05758093801084533$
+
+Finalmente con el barrido para k igual a 150 llegamos a $0.05718143633531069$.
+
+\section{Conclusión y Trabajos Futuros}
+
+Es de esta que podemos concluir que la mejor configuración actual está dada por 120 pinguinos, 20 grupos, 300 niveles, pero esta configuración todavia nos mantiene lejos del minimo local, por lo que se debe de encontrar una manera de acercar mas las soluciones al minimo local sin necesitar del barrido.
+
+Por ello lo más recomendable es optimizar el código de tal manera que tome un menor numero de tiempo para que evalue cada una de las semillas. Esto con la finalidad de poder realizar un mayor numero de niveles en un menor tiempo.
+
+Finalmente otra de las formas de continuar con esta implementación es cambiar la manera en la que discretiza la heuristica, de una manera en la que la penalización de los niveles dependa del grupo en cuestión y no únicamente de todo el conjunto de pinguinos. De tal manera que la propuesta es buscar una implementación que en lugar de en cada iteración acercar a la mejor solución global cada grupo, hacerlo unicamente cuando nos encontramos en un minimo local, esto quiere decir, que el nivel se convertirá en un atributo de grupos y no en un atributo general de la heuristica, penalizando de esta manera el momento en el que el grupo ya no consiga mejores resultados, buscando acercarlo a la mejor solución global en ese momento y no antes.
+
+Hacer esto garantizaría una exploración mejor en sin necesidad de un número de pinguinos tan amplio. Concluyendo de esta manera que a la heuristica le falta mejorar todavía, pero los resultados son optimos aún considernado esto, llegando de esta manera a que los mejores resultados obtenidos son: $0.013484717846826592$ para k igual a 40 y $0.05718143633531069$ para k igual a 150
+
+\input{bibliography.tex}
+
+
+
+\end{document}
